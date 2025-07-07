@@ -1,6 +1,8 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const redisClient = require("../redis");
+const rabbitMQService = require("../rabbitmq");
 
 exports.register = async (req, res) => {
   try {
@@ -23,6 +25,21 @@ exports.register = async (req, res) => {
       phone,
     });
     await user.save();
+
+    // RabbitMQ'ya yeni kullanıcı mesajı gönder
+    try {
+      await rabbitMQService.sendMessage({
+        type: "user_registration",
+        userId: user._id,
+        username: user.username,
+        email: user.email,
+        timestamp: new Date().toISOString(),
+        message: `Yeni kullanıcı kayıt oldu: ${username} (${email})`,
+      });
+    } catch (err) {
+      console.error("RabbitMQ mesaj gönderme hatası:", err);
+    }
+
     res.status(201).json({ message: "Kayıt başarılı." });
   } catch (err) {
     res.status(500).json({ message: "Sunucu hatası", error: err.message });
@@ -46,6 +63,12 @@ exports.login = async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
+    // Redis login sayaç artır
+    try {
+      await redisClient.incr("loginCount");
+    } catch (err) {
+      console.error("Redis loginCount artırılamadı:", err);
+    }
     res.json({
       token,
       user: {

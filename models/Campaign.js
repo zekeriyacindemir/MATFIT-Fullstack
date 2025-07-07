@@ -10,4 +10,6 @@ const CampaignSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+CampaignSchema.index({ title: 1 });
+
 module.exports = mongoose.model("Campaign", CampaignSchema);

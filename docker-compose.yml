@@ -1,0 +1,54 @@
+version: "3.8"
+services:
+  backend:
+    build: .
+    container_name: matfit-backend
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    networks:
+      - matfit-net
+
+  mongo:
+    image: mongo:6
+    container_name: matfit-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+    networks:
+      - matfit-net
+
+  redis:
+    image: redis:7
+    container_name: matfit-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    networks:
+      - matfit-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: matfit-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    restart: unless-stopped
+    networks:
+      - matfit-net
+
+volumes:
+  mongo-data:
+
+networks:
+  matfit-net:
+    driver: bridge

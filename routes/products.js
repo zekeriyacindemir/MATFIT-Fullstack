@@ -5,8 +5,21 @@ const auth = require("../middleware/auth");
 
 // Ürün oluştur (korumalı)
 router.post("/", auth, productController.createProduct);
-// Tüm ürünleri getir
-router.get("/", productController.getAllProducts);
+// Tüm ürünleri getir (sayfalama ve limit ile)
+router.get("/", async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+    const [products, total] = await Promise.all([
+      require("../models/Product").find().skip(skip).limit(limit),
+      require("../models/Product").countDocuments(),
+    ]);
+    res.json({ products, total });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 // Belirli ürünü getir
 router.get("/:id", productController.getProductById);
 // Ürün güncelle (korumalı)

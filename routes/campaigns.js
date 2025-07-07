@@ -11,8 +11,21 @@ const verifyToken = require("../middleware/auth");
 
 // Kampanya oluştur (korumalı)
 router.post("/", verifyToken, createCampaign);
-// Tüm kampanyaları getir
-router.get("/", getAllCampaigns);
+// Tüm kampanyaları getir (sayfalama ve limit ile)
+router.get("/", async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+    const [campaigns, total] = await Promise.all([
+      require("../models/Campaign").find().skip(skip).limit(limit),
+      require("../models/Campaign").countDocuments(),
+    ]);
+    res.json({ campaigns, total });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 // ID ile kampanya getir
 router.get("/:id", getCampaignById);
 // Kampanya güncelle (korumalı)

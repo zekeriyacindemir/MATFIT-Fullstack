@@ -29,4 +29,6 @@ const WorkoutSchema = new mongoose.Schema({
   },
 });
 
+WorkoutSchema.index({ title: 1 });
+
 module.exports = mongoose.model("Workout", WorkoutSchema);

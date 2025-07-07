@@ -6,8 +6,21 @@ const verifyAdmin = require("../middleware/verifyAdmin");
 
 // Paket oluştur (sadece admin)
 router.post("/", auth, verifyAdmin, pkgController.createPackage);
-// Tüm paketleri getir (herkese açık)
-router.get("/", pkgController.getAllPackages);
+// Tüm paketleri getir (sayfalama ve limit ile)
+router.get("/", async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+    const [packages, total] = await Promise.all([
+      require("../models/MembershipPackage").find().skip(skip).limit(limit),
+      require("../models/MembershipPackage").countDocuments(),
+    ]);
+    res.json({ packages, total });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 // Paket güncelle (sadece admin)
 router.put("/:id", auth, verifyAdmin, pkgController.updatePackage);
 // Paket sil (sadece admin)

@@ -32,4 +32,6 @@ const TrainerSchema = new mongoose.Schema({
   },
 });
 
+TrainerSchema.index({ name: 1 });
+
 module.exports = mongoose.model("Trainer", TrainerSchema);
