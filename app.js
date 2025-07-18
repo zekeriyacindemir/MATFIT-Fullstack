@@ -9,6 +9,8 @@ const redis = require("redis");
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 // Veritabanı bağlantısı
 connectDB();
 
@@ -16,19 +18,27 @@ connectDB();
 app.use(express.json());
 app.use(
   cors({
-    origin: ["http://localhost:3000"], // Gerekirse frontend domainini ekle
+    origin: ["http://localhost:3000"],
     credentials: true,
   })
 );
 app.use(morgan("dev"));
 app.use(helmet());
-app.use(
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 100,
-    message: "Çok fazla istek, lütfen daha sonra tekrar deneyin.",
-  })
-);
+app.use("/uploads", express.static("uploads")); // Statik dosya servisi için
+
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 dakika
+  max: 500, // 15 dakikada 500 istek
+  message: "Çok fazla istek, lütfen daha sonra tekrar deneyin.",
+});
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 dakika
+  max: 10, // 15 dakikada 10 login denemesi
+  message: "Çok fazla giriş denemesi, lütfen 15 dakika sonra tekrar deneyin.",
+});
+
+app.use(generalLimiter);
 
 // Redis client oluştur
 const redisClient = redis.createClient({
@@ -52,6 +62,7 @@ redisClient
 
 // Routes
 app.use("/api/auth", require("./routes/auth"));
+app.use("/api/auth/login", loginLimiter);
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/workouts", require("./routes/workouts"));
 app.use("/api/nutrition", require("./routes/nutrition"));
@@ -70,6 +81,7 @@ app.use("/api/search", require("./routes/search"));
 app.use("/api/membership-packages", require("./routes/membershipPackages"));
 app.use("/api/login-count", require("./routes/loginCount"));
 app.use("/api/rabbitmq", require("./routes/rabbitmq"));
+app.use("/api/motivation", require("./routes/motivation"));
 
 // Ortak error handler
 app.use((err, req, res, next) => {

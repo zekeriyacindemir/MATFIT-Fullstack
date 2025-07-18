@@ -43,6 +43,8 @@ const UserSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  hedef: { type: String, default: "" },
+  tercihler: { type: String, default: "" },
 });
 
 UserSchema.index({ email: 1 }, { unique: true });

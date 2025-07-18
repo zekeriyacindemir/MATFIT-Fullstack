@@ -42,7 +42,13 @@ exports.register = async (req, res) => {
 
     res.status(201).json({ message: "Kayıt başarılı." });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    console.error("REGISTER ERROR:", err, JSON.stringify(err));
+    res
+      .status(500)
+      .json({
+        message: "Sunucu hatası",
+        error: err?.message || "Bilinmeyen hata",
+      });
   }
 };
 
