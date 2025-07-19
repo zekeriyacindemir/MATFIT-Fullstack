@@ -1,4 +1,4 @@
-# Temel imaj
+
 FROM node:20
 
 # Çalışma dizini oluştur
