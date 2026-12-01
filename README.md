@@ -1,56 +1,62 @@
+# MatFit
 
-# Fitness Kulübü Yönetim Sistemi
+Bir spor salonunun üyelik, antrenör rezervasyonu ve ürün satışı gibi işlerini tek yerden yönetmek için yaptığım full-stack web uygulaması. Backend tarafında Node.js/Express ile REST API yazdım, arayüzü React + TypeScript ile geliştirdim. Servisleri Docker Compose ile birlikte ayağa kaldırıyorum.
 
-Bu proje, bir fitness kulübünün tüm operasyonlarını dijital ortamda yönetmek için geliştirilmiş tam kapsamlı bir web uygulamasıdır. Kullanıcılar, üyelik işlemlerinden antrenör rezervasyonlarına, ürün satın alımından motivasyon içeriklerine kadar birçok işlemi kolayca gerçekleştirebilirler.
+Canlı arayüz: https://matfitt.vercel.app
 
-## Özellikler
+## Neler var?
 
-- **Kullanıcı Kayıt & Giriş:** Güvenli kullanıcı kimlik doğrulama sistemi.
-- **Üyelik Paketleri:** Farklı üyelik paketlerini görüntüleme ve satın alma.
-- **Antrenör Rezervasyonu:** Antrenörlerle kolayca rezervasyon yapabilme.
-- **Ürün Satın Alma:** Sporcu besinleri ve ekipmanlarını satın alma imkanı.
-- **Kampanya & Promosyonlar:** Güncel kampanya ve promosyon kodları ile avantajlı alışveriş.
-- **Yorum & Puanlama:** Ürün ve hizmetler için yorum yapma ve puan verme.
-- **Profil Yönetimi:** Kişisel bilgileri ve üyelik detaylarını güncelleme.
-- **Yönetici Paneli:** Adminler için kullanıcı, ürün, kampanya ve rezervasyon yönetimi.
+- Kayıt / giriş (JWT), şifreler bcrypt ile saklanıyor
+- Üyelik paketleri ve üyelik satın alma
+- Antrenör listesi ve rezervasyon
+- Ürün listesi, satın alma, promosyon kodları ve kampanyalar
+- Ürünlere yorum ve puan verme
+- Antrenman, beslenme ve motivasyon içerikleri
+- Profil düzenleme ve profil fotoğrafı yükleme (multer)
+- Admin yetkili endpoint'ler (kullanıcı listeleme ve bakiye güncelleme)
 
-## Kullanılan Teknolojiler
+## Kullandığım teknolojiler
 
-- **Backend:** Node.js, Express.js
-- **Frontend:** React.js, TypeScript
-- **Veritabanı:** MongoDB
-- **Diğer:** Docker, Redis, RabbitMQ
+| Katman | Teknoloji |
+|---|---|
+| Backend | Node.js, Express, Mongoose |
+| Veritabanı | MongoDB |
+| Frontend | React 19, TypeScript, Material UI, Axios |
+| Altyapı | Docker, Docker Compose, Redis, RabbitMQ, GitHub Actions |
+| Güvenlik | JWT, bcrypt, helmet, express-rate-limit |
 
-## Kurulum ve Çalıştırma
+**Redis'i** giriş sayısını tutmak için kullandım: her başarılı girişte `loginCount` anahtarı artıyor ve `/api/login-count` üzerinden okunuyor.
+**RabbitMQ'yu** yeni kayıt olan kullanıcıları `user_registrations` kuyruğuna göndermek için kullandım; admin yetkisiyle `/api/rabbitmq/messages` üzerinden okunabiliyor. Amacım kayıt sonrası işleri (ör. hoş geldin e-postası) ana istekten ayırmaktı.
 
-### 1. Depoyu Klonlayın
+Giriş endpoint'ine ayrıca daha sıkı bir rate limit koydum (15 dakikada 10 deneme).
 
-```bash
-git clone https://github.com/kullaniciadi/proje-adi.git
-cd proje-adi
+## Proje yapısı
+
+```
+├── app.js              # Express uygulaması ve route'lar
+├── config/db.js        # MongoDB bağlantısı
+├── controllers/        # İş mantığı
+├── models/             # Mongoose şemaları (User, Product, Reservation ...)
+├── routes/             # API endpoint'leri (/api/...)
+├── middleware/         # auth, admin kontrolü, dosya yükleme
+├── redis.js            # Redis istemcisi
+├── rabbitmq.js         # RabbitMQ servisi
+├── frontend/           # React + TypeScript arayüz
+└── docker-compose.yml  # backend + mongo + redis + rabbitmq
 ```
 
-### 2. Ortam Değişkenlerini Ayarlayın
-
-Gerekli ortam değişkenlerini `.env` dosyasına ekleyin.
-
-### 3. Docker ile Başlatın
+## Çalıştırma
 
 ```bash
-docker-compose up --build
+git clone https://github.com/zekeriyacindemir/MATFIT-Fullstack.git
+cd MATFIT-Fullstack
+cp .env.example .env
+docker compose up --build
 ```
 
-### 4. Manuel Başlatmak için
+Backend `http://localhost:5000` adresinde açılır. RabbitMQ yönetim paneli: `http://localhost:15672`.
 
-#### Backend
-
-```bash
-cd bütproje
-npm install
-npm start
-```
-
-#### Frontend
+Arayüzü ayrıca çalıştırmak için:
 
 ```bash
 cd frontend
@@ -58,21 +64,8 @@ npm install
 npm start
 ```
 
-## Ekran Görüntüleri
+## Sonraki adımlar
 
-> Buraya uygulamanın ekran görüntülerini ekleyebilirsiniz.
-
-## Katkıda Bulunmak
-
-Katkılarınızı memnuniyetle karşılıyoruz! Lütfen önce bir issue açın, ardından pull request gönderin.
-
-## Lisans
-
-MIT
-
----
-
-**Geliştirici:**  
-[Zekeriya Çindemir]  
-[cindemirzekeriya@gmail.com]
-
+- Backend için birim testleri yazmak (şu an CI sadece build alıyor)
+- Redis'i ürün listesi gibi sık okunan veriler için önbellek olarak da kullanmak
+- RabbitMQ kuyruğunu dinleyen ayrı bir worker ile e-posta gönderimi
