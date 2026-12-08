@@ -7,14 +7,15 @@ const {
   deletePromo,
 } = require("../controllers/promoController");
 const verifyToken = require("../middleware/auth");
+const verifyAdmin = require("../middleware/verifyAdmin");
 
 // Promo kod oluştur (korumalı)
-router.post("/", verifyToken, createPromo);
+router.post("/", verifyToken, verifyAdmin, createPromo);
 // Tüm promo kodları getir
-router.get("/", getAllPromos);
+router.get("/", verifyToken, verifyAdmin, getAllPromos);
 // Kod ile promo kod getir
 router.get("/:code", getPromoByCode);
 // Promo kod sil (korumalı)
-router.delete("/:id", verifyToken, deletePromo);
+router.delete("/:id", verifyToken, verifyAdmin, deletePromo);
 
 module.exports = router;

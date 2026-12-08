@@ -2,6 +2,16 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const path = require("path");
 const fs = require("fs");
+const { sendError } = require("../utils/errors");
+
+const removeFile = (relPath) => {
+  if (!relPath || !relPath.startsWith("/uploads/")) return;
+  const abs = path.join(__dirname, "..", relPath);
+  fs.unlink(abs, (err) => {
+    if (err && err.code !== "ENOENT")
+      console.error("Eski profil resmi silinemedi:", err.message);
+  });
+};
 
 // GET /api/profile/me
 exports.getMyProfile = async (req, res) => {
@@ -9,7 +19,7 @@ exports.getMyProfile = async (req, res) => {
     const user = await User.findById(req.user._id).select("-password");
     res.json(user);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -20,15 +30,17 @@ exports.updateMyProfile = async (req, res) => {
     const user = await User.findById(req.user._id);
     if (!user)
       return res.status(404).json({ message: "Kullanıcı bulunamadı." });
-    if (username) user.username = username;
-    if (email) user.email = email;
-    if (phone) user.phone = phone;
-    if (hedef !== undefined) user.hedef = hedef;
-    if (tercihler !== undefined) user.tercihler = tercihler;
+    if (username) user.username = String(username).trim();
+    if (email) user.email = String(email).trim();
+    if (phone) user.phone = String(phone).trim();
+    if (hedef !== undefined) user.hedef = String(hedef).slice(0, 300);
+    if (tercihler !== undefined) user.tercihler = String(tercihler).slice(0, 300);
     await user.save();
-    res.json({ message: "Profil güncellendi.", user });
+    const safe = user.toObject();
+    delete safe.password;
+    res.json({ message: "Profil güncellendi.", user: safe });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -36,18 +48,25 @@ exports.updateMyProfile = async (req, res) => {
 exports.changePassword = async (req, res) => {
   try {
     const { oldPassword, newPassword } = req.body;
+    if (!oldPassword || !newPassword)
+      return res
+        .status(400)
+        .json({ message: "Eski ve yeni şifre zorunludur." });
+    if (String(newPassword).length < 6)
+      return res
+        .status(400)
+        .json({ message: "Yeni şifre en az 6 karakter olmalı." });
     const user = await User.findById(req.user._id);
     if (!user)
       return res.status(404).json({ message: "Kullanıcı bulunamadı." });
-    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    const isMatch = await bcrypt.compare(String(oldPassword), user.password);
     if (!isMatch)
       return res.status(400).json({ message: "Eski şifre yanlış." });
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
+    user.password = await bcrypt.hash(String(newPassword), 10);
     await user.save();
     res.json({ message: "Şifre güncellendi." });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -57,24 +76,19 @@ exports.uploadProfilePicture = async (req, res) => {
     if (!req.file)
       return res.status(400).json({ message: "Dosya yüklenmedi." });
     const user = await User.findById(req.user._id);
-    // Eski profil resmini sil
-    if (user.profilePic) {
-      const oldPath = path.join(__dirname, "../", user.profilePic);
-      fs.unlink(oldPath, (err) => {
-        // Dosya yoksa hata verse de önemli değil, loglayabiliriz
-        if (err && err.code !== "ENOENT") {
-          console.error("Eski profil resmi silinemedi:", err);
-        }
-      });
-    }
-    user.profilePic = `/uploads/${req.file.filename}`;
+    const newPath = `/uploads/${req.file.filename}`;
+    // Uzantı değiştiyse eski dosyayı sil (aynı ad ise üzerine yazıldı)
+    if (user.profilePic && user.profilePic !== newPath)
+      removeFile(user.profilePic);
+    user.profilePic = newPath;
     await user.save();
     res.json({
       message: "Profil resmi yüklendi.",
-      profilePic: user.profilePic,
+      // Tarayıcı önbelleğini kırmak için sürüm parametresi
+      profilePic: `${newPath}?v=${Date.now()}`,
     });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -82,10 +96,11 @@ exports.uploadProfilePicture = async (req, res) => {
 exports.deleteProfilePicture = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
+    removeFile(user.profilePic);
     user.profilePic = "";
     await user.save();
     res.json({ message: "Profil resmi kaldırıldı." });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };

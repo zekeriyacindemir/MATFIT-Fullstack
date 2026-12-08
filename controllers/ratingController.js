@@ -1,14 +1,16 @@
+const mongoose = require("mongoose");
 const Rating = require("../models/Rating");
 
 // Kullanıcı puan verir veya günceller
 exports.rateTarget = async (req, res) => {
   try {
-    const { targetId, targetType, rating } = req.body;
+    const { targetId, targetType } = req.body;
+    const rating = Number(req.body.rating);
     if (!targetId || !targetType || !rating)
       return res.status(400).json({ error: "Eksik bilgi" });
     if (!["product", "trainer"].includes(targetType))
       return res.status(400).json({ error: "Geçersiz hedef tipi" });
-    if (rating < 1 || rating > 5)
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5)
       return res.status(400).json({ error: "Puan 1-5 arası olmalı" });
     const filter = { user: req.user._id, targetId, targetType };
     const update = { rating, createdAt: new Date() };
@@ -26,11 +28,13 @@ exports.getAverageRating = async (req, res) => {
     const { targetType, targetId } = req.params;
     if (!["product", "trainer"].includes(targetType))
       return res.status(400).json({ error: "Geçersiz hedef tipi" });
+    if (!mongoose.isValidObjectId(targetId))
+      return res.status(400).json({ error: "Geçersiz kimlik" });
     const result = await Rating.aggregate([
       {
         $match: {
           targetType,
-          targetId: require("mongoose").Types.ObjectId(targetId),
+          targetId: new mongoose.Types.ObjectId(targetId),
         },
       },
       { $group: { _id: null, avg: { $avg: "$rating" }, count: { $sum: 1 } } },

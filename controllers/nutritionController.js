@@ -1,4 +1,5 @@
 const Nutrition = require("../models/Nutrition");
+const { sendError } = require("../utils/errors");
 
 // Yeni beslenme planı oluştur
 exports.createNutrition = async (req, res) => {
@@ -16,7 +17,7 @@ exports.createNutrition = async (req, res) => {
     await nutrition.save();
     res.status(201).json(nutrition);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -29,7 +30,7 @@ exports.getAllNutritions = async (req, res) => {
     );
     res.json(nutritions);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -44,7 +45,7 @@ exports.getNutritionById = async (req, res) => {
       return res.status(404).json({ message: "Beslenme planı bulunamadı." });
     res.json(nutrition);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -68,7 +69,7 @@ exports.updateNutrition = async (req, res) => {
     await nutrition.save();
     res.json(nutrition);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -90,6 +91,6 @@ exports.deleteNutrition = async (req, res) => {
     await nutrition.deleteOne();
     res.json({ message: "Beslenme planı silindi." });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };

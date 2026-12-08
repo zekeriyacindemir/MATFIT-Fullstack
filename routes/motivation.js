@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const Motivation = require("../models/Motivation");
+const auth = require("../middleware/auth");
+const verifyAdmin = require("../middleware/verifyAdmin");
 
 // Her gün için bir motivasyon mesajı döndür
 router.get("/today", async (req, res) => {
@@ -22,8 +24,8 @@ router.get("/today", async (req, res) => {
   }
 });
 
-// Yeni motivasyon ekle (Postman ile eklemek için)
-router.post("/", async (req, res) => {
+// Yeni motivasyon ekle (sadece admin)
+router.post("/", auth, verifyAdmin, async (req, res) => {
   try {
     const { text } = req.body;
     if (!text) return res.status(400).json({ error: "Metin zorunlu." });

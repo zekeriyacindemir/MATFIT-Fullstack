@@ -1,4 +1,5 @@
 const Workout = require("../models/Workout");
+const { sendError } = require("../utils/errors");
 
 // Yeni workout oluştur
 exports.createWorkout = async (req, res) => {
@@ -15,7 +16,7 @@ exports.createWorkout = async (req, res) => {
     await workout.save();
     res.status(201).json(workout);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -28,7 +29,7 @@ exports.getAllWorkouts = async (req, res) => {
     );
     res.json(workouts);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -43,7 +44,7 @@ exports.getWorkoutById = async (req, res) => {
       return res.status(404).json({ message: "Workout bulunamadı." });
     res.json(workout);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -67,7 +68,7 @@ exports.updateWorkout = async (req, res) => {
     await workout.save();
     res.json(workout);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -89,6 +90,6 @@ exports.deleteWorkout = async (req, res) => {
     await workout.deleteOne();
     res.json({ message: "Workout silindi." });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };

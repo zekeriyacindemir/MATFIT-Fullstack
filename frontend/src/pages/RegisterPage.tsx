@@ -1,209 +1,121 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import axios from "axios";
-import { useNavigate, Link } from "react-router-dom";
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  TextField,
-  Typography,
-  Alert,
-  ThemeProvider,
-  createTheme,
-  CssBaseline,
-  Link as MuiLink,
-} from "@mui/material";
+import { Link, useNavigate } from "react-router-dom";
+import { Alert, TextField } from "@mui/material";
+import AuthShell from "../components/AuthShell";
+import PasswordField from "../components/PasswordField";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import { api, errorMessage } from "../lib/api";
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: "#D32F2F",
-    },
-  },
-});
+type Form = { username: string; email: string; phone: string; password: string; password2: string };
 
-type RegisterFormInputs = {
-  username: string;
-  email: string;
-  password: string;
-  phone: string;
-};
-
-const RegisterPage: React.FC = () => {
+export default function RegisterPage() {
+  const { login } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterFormInputs>();
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const navigate = useNavigate();
+  } = useForm<Form>({ mode: "onTouched" });
 
-  const onSubmit = async (data: RegisterFormInputs) => {
+  const onSubmit = async (d: Form) => {
     setError(null);
-    setSuccess(null);
     try {
-      await axios.post("/api/auth/register", data);
-      setSuccess("Kayıt başarılı! Giriş ekranına yönlendiriliyorsunuz...");
-      setTimeout(() => navigate("/login"), 1500);
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message + " - " + (err.response?.data?.error || "")
-      );
+      await api.post("/auth/register", {
+        username: d.username.trim(),
+        email: d.email.trim(),
+        phone: d.phone.replace(/\D/g, ""),
+        password: d.password,
+      });
+      // Kayıttan sonra tekrar giriş yaptırmadan oturumu aç
+      await login(d.email.trim(), d.password);
+      toast("Hesabın oluşturuldu. Hoş geldin!");
+      navigate("/dashboard", { replace: true });
+    } catch (e) {
+      setError(errorMessage(e, "Kayıt tamamlanamadı."));
     }
   };
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      {/* Ana Menüye Dön Butonu - resmin içinde sağ üstte */}
-      <Box
-        sx={{
-          position: "absolute",
-          top: 24,
-          right: 32,
-          zIndex: 2,
-          bgcolor: "rgba(255,255,255,0.85)",
-          borderRadius: 3,
-          boxShadow: 3,
-          px: 2.5,
-          py: 1,
-        }}
-      >
-        <Button
-          variant="text"
-          color="error"
-          sx={{ fontWeight: 700, borderRadius: 2, fontSize: 16 }}
-          onClick={() =>
-            navigate(localStorage.getItem("token") ? "/dashboard" : "/")
-          }
-        >
-          Ana Menüye Dön
-        </Button>
-      </Box>
-      <Box
-        sx={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-          overflow: "hidden",
-          backgroundImage:
-            'url("https://i.pinimg.com/1200x/4f/ac/47/4fac47aab141cf9e807d0a107b7bedfd.jpg")',
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
-      >
-        <Card sx={{ width: 350, p: 2, boxShadow: 3 }}>
-          <CardContent>
-            <Typography
-              variant="h5"
-              color="primary"
-              align="center"
-              gutterBottom
-            >
-              Kayıt Ol
-            </Typography>
-            {error && (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
-              </Alert>
-            )}
-            {success && (
-              <Alert severity="success" sx={{ mb: 2 }}>
-                {success}
-              </Alert>
-            )}
-            <form onSubmit={handleSubmit(onSubmit)} noValidate>
-              <TextField
-                label="Kullanıcı Adı"
-                fullWidth
-                margin="normal"
-                {...register("username", {
-                  required: "Kullanıcı adı zorunlu",
-                  minLength: {
-                    value: 3,
-                    message: "En az 3 karakter olmalı",
-                  },
-                })}
-                error={!!errors.username}
-                helperText={errors.username?.message}
-                autoComplete="username"
-              />
-              <TextField
-                label="Email"
-                type="email"
-                fullWidth
-                margin="normal"
-                {...register("email", {
-                  required: "Email zorunlu",
-                  pattern: {
-                    value: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
-                    message: "Geçerli bir email girin",
-                  },
-                })}
-                error={!!errors.email}
-                helperText={errors.email?.message}
-                autoComplete="email"
-              />
-              <TextField
-                label="Şifre"
-                type="password"
-                fullWidth
-                margin="normal"
-                {...register("password", {
-                  required: "Şifre zorunlu",
-                  minLength: {
-                    value: 6,
-                    message: "Şifre en az 6 karakter olmalı",
-                  },
-                })}
-                error={!!errors.password}
-                helperText={errors.password?.message}
-                autoComplete="new-password"
-              />
-              <TextField
-                label="Telefon Numarası"
-                type="tel"
-                fullWidth
-                margin="normal"
-                {...register("phone", {
-                  required: "Telefon numarası zorunlu",
-                  pattern: {
-                    value: /^[0-9]{10,15}$/,
-                    message: "Geçerli bir telefon numarası girin",
-                  },
-                })}
-                error={!!errors.phone}
-                helperText={errors.phone?.message}
-                autoComplete="tel"
-              />
-              <Button
-                type="submit"
-                variant="contained"
-                color="primary"
-                fullWidth
-                sx={{ mt: 2, mb: 1 }}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Kayıt Yapılıyor..." : "Kayıt Ol"}
-              </Button>
-            </form>
-            <Typography variant="body2" align="center" sx={{ mt: 2 }}>
-              Zaten hesabın var mı?{" "}
-              <MuiLink component={Link} to="/login" color="primary">
-                Giriş Yap
-              </MuiLink>
-            </Typography>
-          </CardContent>
-        </Card>
-      </Box>
-    </ThemeProvider>
+    <AuthShell
+      title="Üye ol"
+      text="Bir dakikada hesabını oluştur, paketini seç ve antrenmana başla."
+      art="dumbbell"
+      footer={
+        <>
+          Zaten üye misin? <Link to="/login" className="footer-link" style={{ color: "#fff" }}>Giriş yap</Link>
+        </>
+      }
+    >
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="stack" style={{ gap: 16 }}>
+        <TextField
+          label="Kullanıcı adı"
+          autoComplete="username"
+          fullWidth
+          {...register("username", {
+            required: "Bir kullanıcı adı seç.",
+            minLength: { value: 3, message: "En az 3 karakter olmalı." },
+            maxLength: { value: 30, message: "En fazla 30 karakter olabilir." },
+          })}
+          error={!!errors.username}
+          helperText={errors.username?.message}
+        />
+        <TextField
+          label="E-posta"
+          type="email"
+          autoComplete="email"
+          fullWidth
+          {...register("email", {
+            required: "E-posta adresini yaz.",
+            pattern: { value: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, message: "Geçerli bir e-posta adresi yaz." },
+          })}
+          error={!!errors.email}
+          helperText={errors.email?.message}
+        />
+        <TextField
+          label="Telefon"
+          type="tel"
+          autoComplete="tel"
+          placeholder="5XX XXX XX XX"
+          fullWidth
+          {...register("phone", {
+            required: "Telefon numaranı yaz.",
+            validate: (v) => /^\d{10,15}$/.test(v.replace(/\D/g, "")) || "10-15 haneli bir numara yaz.",
+          })}
+          error={!!errors.phone}
+          helperText={errors.phone?.message ?? "Sadece rakamlar kaydedilir."}
+        />
+        <PasswordField
+          label="Şifre"
+          autoComplete="new-password"
+          fullWidth
+          {...register("password", {
+            required: "Bir şifre belirle.",
+            minLength: { value: 6, message: "Şifre en az 6 karakter olmalı." },
+          })}
+          error={!!errors.password}
+          helperText={errors.password?.message}
+        />
+        <PasswordField
+          label="Şifre (tekrar)"
+          autoComplete="new-password"
+          fullWidth
+          {...register("password2", {
+            required: "Şifreni tekrar yaz.",
+            validate: (v) => v === watch("password") || "Şifreler eşleşmiyor.",
+          })}
+          error={!!errors.password2}
+          helperText={errors.password2?.message}
+        />
+        <button type="submit" className="btn btn--block" disabled={isSubmitting} style={{ marginTop: 8 }}>
+          {isSubmitting ? "Hesap oluşturuluyor…" : "Hesabımı oluştur"}
+        </button>
+      </form>
+    </AuthShell>
   );
-};
-
-export default RegisterPage;
+}

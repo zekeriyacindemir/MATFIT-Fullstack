@@ -11,13 +11,15 @@ exports.getAllUsers = async (req, res) => {
 
 exports.addBalance = async (req, res) => {
   try {
-    const { amount } = req.body;
-    if (!amount || amount <= 0)
+    const amount = Number(req.body.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000)
       return res.status(400).json({ error: "Geçerli bir miktar giriniz." });
-    const user = await User.findById(req.params.userId);
+    const user = await User.findByIdAndUpdate(
+      req.params.userId,
+      { $inc: { balance: amount } },
+      { new: true }
+    );
     if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı." });
-    user.balance += amount;
-    await user.save();
     res.json({ message: "Bakiye başarıyla eklendi.", balance: user.balance });
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -1,66 +1,102 @@
 const Membership = require("../models/Membership");
 const MembershipPackage = require("../models/MembershipPackage");
 const User = require("../models/User");
+const { sendError, isOwnerOrAdmin } = require("../utils/errors");
+
+// Süresi dolmuş aktif üyelikleri "expired" olarak işaretle
+const expireOld = (filter = {}) =>
+  Membership.updateMany(
+    { ...filter, status: "active", endDate: { $lt: new Date() } },
+    { $set: { status: "expired" } }
+  );
+
+const daysLeft = (endDate) =>
+  Math.max(0, Math.ceil((new Date(endDate) - new Date()) / 86400000));
 
 exports.createMembership = async (req, res) => {
   try {
-    // Yeni mantık: packageId ile satın alma
     const { packageId } = req.body;
-    const userId = req.user._id || req.body.userId;
-    if (packageId) {
-      const pkg = await MembershipPackage.findById(packageId);
-      if (!pkg || !pkg.isActive) {
-        return res
-          .status(404)
-          .json({ error: "Paket bulunamadı veya aktif değil." });
-      }
-      const user = await User.findById(userId);
-      if (!user)
-        return res.status(404).json({ error: "Kullanıcı bulunamadı." });
-      if (user.balance < pkg.price) {
-        return res.status(400).json({ error: "Yetersiz bakiye." });
-      }
-      // Bakiye düş
-      user.balance -= pkg.price;
-      await user.save();
-      // Üyelik süresi hesapla
-      let endDate = new Date();
-      endDate.setDate(endDate.getDate() + pkg.durationDays);
-      const membership = new Membership({
-        userId,
+    if (!packageId)
+      return res.status(400).json({ error: "Paket seçilmedi." });
+
+    const pkg = await MembershipPackage.findById(packageId);
+    if (!pkg || !pkg.isActive) {
+      return res
+        .status(404)
+        .json({ error: "Paket bulunamadı veya aktif değil." });
+    }
+
+    await expireOld({ userId: req.user._id });
+    const current = await Membership.findOne({
+      userId: req.user._id,
+      status: "active",
+    });
+    if (current) {
+      return res.status(400).json({
+        error: `Zaten aktif bir üyeliğiniz var (${daysLeft(
+          current.endDate
+        )} gün kaldı).`,
+      });
+    }
+
+    // Bakiye kontrolü ve düşümü tek atomik işlemde
+    const user = await User.findOneAndUpdate(
+      { _id: req.user._id, balance: { $gte: pkg.price } },
+      { $inc: { balance: -pkg.price } },
+      { new: true }
+    );
+    if (!user) return res.status(400).json({ error: "Yetersiz bakiye." });
+
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + pkg.durationDays);
+    try {
+      const membership = await Membership.create({
+        userId: user._id,
+        packageId: pkg._id,
         startDate: new Date(),
         endDate,
         status: "active",
       });
-      await membership.save();
       return res.status(201).json({ membership, balance: user.balance });
+    } catch (e) {
+      // Üyelik oluşturulamazsa bakiyeyi iade et
+      await User.updateOne({ _id: user._id }, { $inc: { balance: pkg.price } });
+      throw e;
     }
-    // Eski mantık: durationDays ile üyelik oluşturma (geriye dönük uyumluluk)
-    const { userId: oldUserId, durationDays } = req.body;
-    let endDate = new Date();
-    if (!durationDays || typeof durationDays !== "number") {
-      return res.status(400).json({ error: "Süre (gün) eksik veya hatalı!" });
-    }
-    endDate.setDate(endDate.getDate() + durationDays);
-    const membership = new Membership({
-      userId: oldUserId,
-      startDate: new Date(),
-      endDate,
-      status: "active",
-    });
-    await membership.save();
-    res.status(201).json(membership);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    sendError(res, err);
+  }
+};
+
+// GET /api/membership/my → aktif üyelik + geçmiş
+exports.getMyMembership = async (req, res) => {
+  try {
+    await expireOld({ userId: req.user._id });
+    const memberships = await Membership.find({ userId: req.user._id })
+      .populate("packageId", "name price durationDays")
+      .sort({ createdAt: -1 });
+    const active = memberships.find((m) => m.status === "active") || null;
+    res.json({
+      active,
+      daysLeft: active ? daysLeft(active.endDate) : 0,
+      history: memberships,
+    });
+  } catch (err) {
+    sendError(res, err);
   }
 };
 
 exports.getMembershipByUser = async (req, res) => {
   try {
-    const memberships = await Membership.find({ userId: req.params.userId });
+    if (!isOwnerOrAdmin(req, req.params.userId))
+      return res.status(403).json({ error: "Bu işlem için yetkiniz yok." });
+    await expireOld({ userId: req.params.userId });
+    const memberships = await Membership.find({
+      userId: req.params.userId,
+    }).populate("packageId", "name price durationDays");
     res.json(memberships);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -69,21 +105,22 @@ exports.cancelMembership = async (req, res) => {
     const membership = await Membership.findById(req.params.id);
     if (!membership)
       return res.status(404).json({ error: "Üyelik bulunamadı" });
+    if (!isOwnerOrAdmin(req, membership.userId))
+      return res.status(403).json({ error: "Bu işlem için yetkiniz yok." });
 
     membership.status = "cancelled";
     await membership.save();
-
     res.json({ message: "Üyelik iptal edildi", membership });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };
 
 exports.cancelMyMembership = async (req, res) => {
   try {
-    // Kullanıcı kendi üyeliğini iptal edecek
+    await expireOld({ userId: req.user._id });
     const membership = await Membership.findOne({
-      userId: req.user.id,
+      userId: req.user._id,
       status: "active",
     });
     if (!membership)
@@ -92,21 +129,17 @@ exports.cancelMyMembership = async (req, res) => {
     membership.status = "cancelled";
     await membership.save();
 
-    // Kalan süre hesapla
-    const now = new Date();
-    const endDate = new Date(membership.endDate);
-    let kalanGun = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
-    if (kalanGun < 0) kalanGun = 0;
-
+    const kalanGun = daysLeft(membership.endDate);
+    const bitisTarihi = new Date(membership.endDate).toLocaleDateString(
+      "tr-TR"
+    );
     res.json({
-      message: `Üyeliğiniz başarıyla iptal edildi. Kalan süreniz: ${kalanGun} gün. Üyelik bitiş tarihi: ${endDate.toLocaleDateString(
-        "tr-TR"
-      )}`,
+      message: `Üyeliğiniz iptal edildi. Kalan süreniz: ${kalanGun} gün. Bitiş tarihi: ${bitisTarihi}`,
       membership,
       kalanGun,
-      bitisTarihi: endDate.toLocaleDateString("tr-TR"),
+      bitisTarihi,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendError(res, err);
   }
 };

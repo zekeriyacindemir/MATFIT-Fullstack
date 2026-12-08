@@ -1,4 +1,5 @@
 const Product = require("../models/Product");
+const { sendError } = require("../utils/errors");
 
 // Yeni ürün oluştur
 exports.createProduct = async (req, res) => {
@@ -15,7 +16,7 @@ exports.createProduct = async (req, res) => {
     await product.save();
     res.status(201).json(product);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -28,7 +29,7 @@ exports.getAllProducts = async (req, res) => {
     );
     res.json(products);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -42,7 +43,7 @@ exports.getProductById = async (req, res) => {
     if (!product) return res.status(404).json({ message: "Ürün bulunamadı." });
     res.json(product);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -65,7 +66,7 @@ exports.updateProduct = async (req, res) => {
     await product.save();
     res.json(product);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -86,6 +87,6 @@ exports.deleteProduct = async (req, res) => {
     await product.deleteOne();
     res.json({ message: "Ürün silindi." });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };

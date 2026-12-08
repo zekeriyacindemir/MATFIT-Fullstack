@@ -13,7 +13,7 @@ Canlı arayüz: https://matfitt.vercel.app
 - Ürünlere yorum ve puan verme
 - Antrenman, beslenme ve motivasyon içerikleri
 - Profil düzenleme ve profil fotoğrafı yükleme (multer)
-- Admin yetkili endpoint'ler (kullanıcı listeleme ve bakiye güncelleme)
+- Yönetim paneli: üyelere bakiye yükleme ve mağazaya ürün ekleme
 
 ## Kullandığım teknolojiler
 
@@ -21,7 +21,7 @@ Canlı arayüz: https://matfitt.vercel.app
 |---|---|
 | Backend | Node.js, Express, Mongoose |
 | Veritabanı | MongoDB |
-| Frontend | React 19, TypeScript, Material UI, Axios |
+| Frontend | React 19, TypeScript, Vite, Material UI, Motion, Lenis, Axios |
 | Altyapı | Docker, Docker Compose, Redis, RabbitMQ, GitHub Actions |
 | Güvenlik | JWT, bcrypt, helmet, express-rate-limit |
 
@@ -61,8 +61,10 @@ Arayüzü ayrıca çalıştırmak için:
 ```bash
 cd frontend
 npm install
-npm start
+npm run dev
 ```
+
+Arayüz `http://localhost:3000` adresinde açılır; `/api` istekleri otomatik olarak backend'e yönlendirilir.
 
 ## Sonraki adımlar
 

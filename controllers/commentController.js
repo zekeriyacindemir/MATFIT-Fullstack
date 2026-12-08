@@ -1,4 +1,5 @@
 const Comment = require("../models/Comment");
+const { sendError } = require("../utils/errors");
 
 // Yeni yorum oluştur
 exports.createComment = async (req, res) => {
@@ -13,7 +14,7 @@ exports.createComment = async (req, res) => {
     await comment.save();
     res.status(201).json(comment);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -25,7 +26,7 @@ exports.getCommentsByProductId = async (req, res) => {
     }).populate("userId", "username email");
     res.json(comments);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -45,6 +46,6 @@ exports.deleteComment = async (req, res) => {
     await comment.deleteOne();
     res.json({ message: "Yorum silindi." });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };

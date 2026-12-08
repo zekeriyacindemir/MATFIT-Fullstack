@@ -1,458 +1,224 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
-import {
-  Box,
-  Card,
-  CardContent,
-  Typography,
-  Avatar,
-  Chip,
-  Stack,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Fade,
-  TextField,
-  InputAdornment,
-  Skeleton,
-} from "@mui/material";
-import FitnessCenterIcon from "@mui/icons-material/FitnessCenter";
-import WorkspacePremiumIcon from "@mui/icons-material/WorkspacePremium";
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import SearchIcon from "@mui/icons-material/Search";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { Dialog, IconButton, InputAdornment, MenuItem, Rating, TextField } from "@mui/material";
+import Search from "@mui/icons-material/Search";
+import Close from "@mui/icons-material/Close";
+import PageHeader from "../components/PageHeader";
+import WireArt from "../components/WireArt";
+import { EmptyState, ErrorState, SkeletonGrid } from "../components/States";
+import { api, errorMessage, pickList } from "../lib/api";
+import type { Trainer } from "../lib/types";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
-interface Trainer {
-  _id: string;
-  name: string;
-  bio?: string;
-  specialties?: string[];
-  experience?: number;
-  certificates?: string[];
-  imageUrl?: string;
-}
-
-const TrainersPage: React.FC = () => {
+export default function TrainersPage() {
   const [trainers, setTrainers] = useState<Trainer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
   const [selected, setSelected] = useState<Trainer | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [specialtyFilter, setSpecialtyFilter] = useState<string | null>(null);
-  const navigate = useNavigate();
-  const token = localStorage.getItem("token");
 
-  useEffect(() => {
-    axios
-      .get("/api/trainers")
-      .then((res) => setTrainers(res.data.trainers || res.data))
-      .catch(() => setTrainers([]))
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    api
+      .get("/trainers")
+      .then((r) => setTrainers(pickList<Trainer>(r.data, "trainers")))
+      .catch((e) => setError(errorMessage(e)))
       .finally(() => setLoading(false));
   }, []);
 
-  // Tüm branşları çıkar
-  const allSpecialties = Array.from(
-    new Set(trainers.flatMap((t) => t.specialties || []))
-  );
+  useEffect(load, [load]);
 
-  // Filtrelenmiş antrenörler
-  const filtered = trainers.filter((t) => {
-    const matchesSearch =
-      t.name.toLowerCase().includes(search.toLowerCase()) ||
-      (t.specialties &&
-        t.specialties.some((sp) =>
-          sp.toLowerCase().includes(search.toLowerCase())
-        ));
-    const matchesSpecialty =
-      !specialtyFilter ||
-      (t.specialties && t.specialties.includes(specialtyFilter));
-    return matchesSearch && matchesSpecialty;
-  });
+  const tags = useMemo(() => Array.from(new Set(trainers.flatMap((t) => t.specialties ?? []))).sort((a, b) => a.localeCompare(b, "tr")), [trainers]);
 
-  const handleOpen = (trainer: Trainer) => {
-    setSelected(trainer);
-    setModalOpen(true);
-  };
-  const handleClose = () => {
-    setModalOpen(false);
-    setSelected(null);
-  };
+  const filtered = useMemo(() => {
+    const s = q.trim().toLocaleLowerCase("tr-TR");
+    return trainers.filter((t) => {
+      const hay = [t.name, ...(t.specialties ?? [])].join(" ").toLocaleLowerCase("tr-TR");
+      return (!s || hay.includes(s)) && (!tag || t.specialties?.includes(tag));
+    });
+  }, [trainers, q, tag]);
 
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        position: "relative",
-        overflow: "hidden",
-        backgroundImage:
-          'url("https://i.pinimg.com/1200x/4f/ac/47/4fac47aab141cf9e807d0a107b7bedfd.jpg")',
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        p: { xs: 2, md: 6 },
-      }}
-    >
-      {/* Ana Menüye Dön Butonu - resmin içinde sağ üstte */}
-      <Box
-        sx={{
-          position: "absolute",
-          top: 24,
-          right: 32,
-          zIndex: 2,
-          bgcolor: "rgba(255,255,255,0.85)",
-          borderRadius: 3,
-          boxShadow: 3,
-          px: 2.5,
-          py: 1,
-        }}
-      >
-        <Button
-          variant="text"
-          color="error"
-          sx={{ fontWeight: 700, borderRadius: 2, fontSize: 16 }}
-          onClick={() => navigate(token ? "/dashboard" : "/")}
-        >
-          Ana Menüye Dön
-        </Button>
-      </Box>
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{ mb: 2 }}
-      >
-        <Box
-          sx={{
-            bgcolor: "rgba(255,255,255,0.92)",
-            border: "2px solid #d32f2f",
-            borderRadius: 3,
-            boxShadow: 4,
-            px: 3,
-            py: 1.5,
-            display: "inline-block",
-          }}
-        >
-          <Typography
-            variant="h4"
-            fontWeight={700}
-            align="center"
-            sx={{ letterSpacing: 1, color: "#111" }}
-          >
-            Antrenörlerimiz
-          </Typography>
-        </Box>
-      </Stack>
-      {/* Arama ve filtre barı */}
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={2}
-        alignItems={{ sm: "center" }}
-        justifyContent="center"
-        sx={{ mb: 4 }}
-      >
-        <TextField
-          placeholder="İsim veya branş ara..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          size="small"
-          sx={{ minWidth: 220, bgcolor: "white", borderRadius: 2 }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon color="action" />
-              </InputAdornment>
-            ),
-          }}
-        />
-        <Stack direction="row" spacing={1} flexWrap="wrap">
-          <Chip
-            label="Tümü"
-            onClick={() => setSpecialtyFilter(null)}
-            sx={{
-              fontWeight: 700,
-              bgcolor: !specialtyFilter ? "#d32f2f" : "rgba(255,255,255,0.85)",
-              color: !specialtyFilter ? "#fff" : "#222",
-              border: !specialtyFilter ? "2px solid #d32f2f" : "2px solid #fff",
-              boxShadow: 2,
-              mr: 1,
-              mb: 1,
-              "&:hover": {
-                bgcolor: !specialtyFilter ? "#b71c1c" : "rgba(255,255,255,1)",
-              },
-            }}
-          />
-          {allSpecialties.map((sp) => (
-            <Chip
-              key={sp}
-              label={sp}
-              onClick={() => setSpecialtyFilter(sp)}
-              sx={{
-                fontWeight: 700,
-                bgcolor:
-                  specialtyFilter === sp ? "#d32f2f" : "rgba(255,255,255,0.85)",
-                color: specialtyFilter === sp ? "#fff" : "#222",
-                border:
-                  specialtyFilter === sp
-                    ? "2px solid #d32f2f"
-                    : "2px solid #fff",
-                boxShadow: 2,
-                mr: 1,
-                mb: 1,
-                "&:hover": {
-                  bgcolor:
-                    specialtyFilter === sp ? "#b71c1c" : "rgba(255,255,255,1)",
-                },
+    <div className="page container">
+      <PageHeader
+        title="Antrenörler"
+        text="Branşına göre filtrele, profili incele ve uygun saate randevu al."
+        aside={
+          <div className="trainer-filters">
+            <TextField
+              placeholder="İsim ara"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              sx={{ flex: "1 1 220px" }}
+              slotProps={{
+                htmlInput: { "aria-label": "Antrenör ara" },
+                input: { startAdornment: <InputAdornment position="start"><Search sx={{ color: "rgba(255,255,255,.6)" }} /></InputAdornment> },
               }}
             />
-          ))}
-        </Stack>
-      </Stack>
-      {/* Kartlar alanı */}
-      {loading ? (
-        <Stack
-          direction="row"
-          flexWrap="wrap"
-          gap={4}
-          justifyContent="center"
-          mt={4}
-        >
-          {[...Array(4)].map((_, i) => (
-            <Skeleton
-              key={i}
-              variant="rectangular"
-              width={300}
-              height={220}
-              sx={{ borderRadius: 4 }}
-            />
-          ))}
-        </Stack>
-      ) : filtered.length === 0 ? (
-        <Box sx={{ textAlign: "center", mt: 8 }}>
-          <Typography variant="h6" color="text.secondary">
-            Aradığınız kriterlere uygun antrenör bulunamadı.
-          </Typography>
-        </Box>
-      ) : (
-        <Stack direction="row" flexWrap="wrap" gap={4} justifyContent="center">
-          {filtered.map((trainer) => (
-            <Fade in timeout={800} key={trainer._id}>
-              <Card
-                sx={{
-                  borderRadius: 5,
-                  boxShadow: 8,
-                  p: 2.5,
-                  cursor: "pointer",
-                  transition: "0.25s",
-                  width: { xs: "100%", sm: 340, md: 320 },
-                  maxWidth: 360,
-                  bgcolor: "rgba(255,255,255,0.95)",
-                  background:
-                    "linear-gradient(135deg, #fff 60%, #fbc02d22 100%)",
-                  border: "2px solid transparent",
-                  "&:hover": {
-                    boxShadow: 16,
-                    transform: "scale(1.04)",
-                    borderColor: "#d32f2f",
-                  },
-                }}
-                onClick={() => handleOpen(trainer)}
+            {tags.length > 0 && (
+              <TextField
+                select
+                label="Branş"
+                value={tag ?? ""}
+                onChange={(e) => setTag(e.target.value || null)}
+                sx={{ flex: "1 1 170px" }}
+                slotProps={{ select: { displayEmpty: true, MenuProps: { slotProps: { paper: { sx: { maxHeight: 360 } } } } }, inputLabel: { shrink: true } }}
               >
-                <Box sx={{ display: "flex", justifyContent: "center", mb: 2 }}>
-                  <Avatar
-                    src={trainer.imageUrl}
-                    sx={{
-                      width: 100,
-                      height: 100,
-                      boxShadow: 6,
-                      border: "4px solid #d32f2f",
-                      bgcolor: "#fff",
-                      mb: 1,
-                    }}
-                  >
-                    <FitnessCenterIcon
-                      sx={{ fontSize: 54, color: "#d32f2f" }}
-                    />
-                  </Avatar>
-                </Box>
-                <CardContent>
-                  <Typography
-                    variant="h6"
-                    fontWeight={700}
-                    align="center"
-                    sx={{ color: "#111", mb: 1, letterSpacing: 0.5 }}
-                  >
-                    {trainer.name}
-                  </Typography>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    justifyContent="center"
-                    mt={1}
-                    flexWrap="wrap"
-                  >
-                    {trainer.specialties?.map((sp, i) => (
-                      <Chip
-                        key={i}
-                        label={sp}
-                        color="primary"
-                        size="small"
-                        icon={<FitnessCenterIcon fontSize="small" />}
-                        sx={{
-                          fontWeight: 600,
-                          bgcolor: "#fbc02d22",
-                          color: "#d32f2f",
-                          border: "1px solid #d32f2f",
-                          mr: 0.5,
-                          mb: 0.5,
-                        }}
-                      />
-                    ))}
-                  </Stack>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    justifyContent="center"
-                    mt={1}
-                  >
-                    <Chip
-                      icon={<EmojiEventsIcon />}
-                      label={`${trainer.experience || 0} yıl deneyim`}
-                      color="default"
-                      size="small"
-                      sx={{
-                        fontWeight: 600,
-                        bgcolor: "#222",
-                        color: "#fff",
-                        border: "1px solid #d32f2f",
-                      }}
-                    />
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Fade>
-          ))}
-        </Stack>
-      )}
-      {/* Detay Modalı */}
-      <Dialog open={modalOpen} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle
-          sx={{
-            fontWeight: 700,
-            color: "#d32f2f",
-            bgcolor: "#fff",
-            borderTopLeftRadius: 8,
-            borderTopRightRadius: 8,
-          }}
-        >
-          {selected?.name}
-        </DialogTitle>
-        <DialogContent
-          sx={{
-            bgcolor: "#fff",
-            borderBottomLeftRadius: 8,
-            borderBottomRightRadius: 8,
-            p: 4,
-          }}
-        >
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              mb: 2,
-            }}
-          >
-            <Avatar
-              src={selected?.imageUrl}
-              sx={{
-                width: 130,
-                height: 130,
-                boxShadow: 8,
-                border: "5px solid #d32f2f",
-                bgcolor: "#fff",
-                mb: 2,
-              }}
-            >
-              <FitnessCenterIcon sx={{ fontSize: 60, color: "#d32f2f" }} />
-            </Avatar>
-            <Typography variant="subtitle1" align="center" sx={{ mb: 2 }}>
-              {selected?.bio || "Biyografi bilgisi eklenmemiş."}
-            </Typography>
-            <Stack
-              direction="row"
-              spacing={1}
-              justifyContent="center"
-              flexWrap="wrap"
-              mb={2}
-            >
-              {selected?.specialties?.map((sp, i) => (
-                <Chip
-                  key={i}
-                  label={sp}
-                  color="primary"
-                  size="small"
-                  icon={<FitnessCenterIcon fontSize="small" />}
-                  sx={{
-                    fontWeight: 600,
-                    bgcolor: "#fbc02d22",
-                    color: "#d32f2f",
-                    border: "1px solid #d32f2f",
-                    mr: 0.5,
-                    mb: 0.5,
-                  }}
-                />
-              ))}
-            </Stack>
-            <Stack direction="row" spacing={1} justifyContent="center" mb={2}>
-              <Chip
-                icon={<EmojiEventsIcon />}
-                label={`${selected?.experience || 0} yıl deneyim`}
-                color="default"
-                size="small"
-                sx={{
-                  fontWeight: 600,
-                  bgcolor: "#222",
-                  color: "#fff",
-                  border: "1px solid #d32f2f",
-                }}
-              />
-            </Stack>
-            <Stack
-              direction="row"
-              spacing={1}
-              justifyContent="center"
-              flexWrap="wrap"
-            >
-              {selected?.certificates?.map((cert, i) => (
-                <Chip
-                  key={i}
-                  label={cert}
-                  color="info"
-                  size="small"
-                  icon={<WorkspacePremiumIcon fontSize="small" />}
-                  sx={{
-                    fontWeight: 600,
-                    bgcolor: "#e3f2fd",
-                    color: "#1976d2",
-                    border: "1px solid #1976d2",
-                    mr: 0.5,
-                    mb: 0.5,
-                  }}
-                />
-              ))}
-            </Stack>
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose} color="error" variant="contained">
-            Kapat
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
-  );
-};
+                <MenuItem value="">Tüm branşlar</MenuItem>
+                {tags.map((t) => (
+                  <MenuItem key={t} value={t}>{t}</MenuItem>
+                ))}
+              </TextField>
+            )}
+          </div>
+        }
+      />
 
-export default TrainersPage;
+      {loading ? (
+        <SkeletonGrid count={8} height={380} />
+      ) : error ? (
+        <ErrorState text={error} onRetry={load} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          title="Bu aramaya uyan antrenör yok"
+          text="Farklı bir isim ya da branş dene."
+          action={<button className="btn btn--ghost btn--sm" onClick={() => { setQ(""); setTag(null); }}>Filtreleri temizle</button>}
+        />
+      ) : (
+        <motion.div layout className="trainer-grid">
+          <AnimatePresence mode="popLayout">
+            {filtered.map((t) => (
+              <motion.button
+                layout
+                key={t._id}
+                className="trainer-card gray-hover"
+                onClick={() => setSelected(t)}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                aria-label={`${t.name} profilini aç`}
+              >
+                <div className="trainer-tile__img">
+                  {t.imageUrl ? <img src={t.imageUrl} alt="" className="gray-img" loading="lazy" /> : <div style={{ display: "grid", placeItems: "center", height: "100%" }}><WireArt name="dumbbell" size={120} /></div>}
+                </div>
+                <div style={{ padding: "16px 4px 4px", textAlign: "left" }}>
+                  <div className="h3">{t.name}</div>
+                  <div className="muted small">
+                    {(t.specialties ?? []).join(", ") || "Genel antrenman"}
+                    {t.experience ? ` · ${t.experience} yıl deneyim` : ""}
+                  </div>
+                </div>
+              </motion.button>
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      )}
+
+      <TrainerDialog trainer={selected} onClose={() => setSelected(null)} />
+    </div>
+  );
+}
+
+function TrainerDialog({ trainer, onClose }: { trainer: Trainer | null; onClose: () => void }) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [avg, setAvg] = useState<{ average: number; count: number } | null>(null);
+  const [mine, setMine] = useState<number | null>(null);
+  const [when, setWhen] = useState("");
+  const [booking, setBooking] = useState(false);
+
+  useEffect(() => {
+    if (!trainer) return;
+    setAvg(null);
+    setMine(null);
+    setWhen("");
+    api.get(`/ratings/average/trainer/${trainer._id}`).then((r) => setAvg(r.data)).catch(() => {});
+    if (user) api.get(`/ratings/my/trainer/${trainer._id}`).then((r) => setMine(r.data?.rating ?? null)).catch(() => {});
+  }, [trainer, user]);
+
+  const rate = async (value: number | null) => {
+    if (!trainer || !value) return;
+    try {
+      await api.post("/ratings", { targetId: trainer._id, targetType: "trainer", rating: value });
+      setMine(value);
+      const r = await api.get(`/ratings/average/trainer/${trainer._id}`);
+      setAvg(r.data);
+      toast("Puanın kaydedildi.");
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
+  };
+
+  const book = async () => {
+    if (!trainer || !when) return;
+    setBooking(true);
+    try {
+      await api.post("/reservations", { trainerId: trainer._id, date: new Date(when).toISOString() });
+      toast(`${trainer.name} ile randevun oluşturuldu.`);
+      onClose();
+    } catch (e) {
+      toast(errorMessage(e, "Randevu oluşturulamadı."), "error");
+    } finally {
+      setBooking(false);
+    }
+  };
+
+  // En erken bir saat sonrası seçilebilsin
+  const minDate = new Date(Date.now() + 60 * 60 * 1000);
+  minDate.setMinutes(0, 0, 0);
+  const min = new Date(minDate.getTime() - minDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+  return (
+    <Dialog open={!!trainer} onClose={onClose} maxWidth="md" fullWidth aria-labelledby="trainer-title" scroll="body">
+      {trainer && (
+        <div className="trainer-dialog">
+          <div className="trainer-dialog__img">
+            {trainer.imageUrl ? <img src={trainer.imageUrl} alt={trainer.name} /> : <WireArt name="dumbbell" size="70%" />}
+          </div>
+          <div style={{ padding: "clamp(20px, 4vw, 36px)", position: "relative" }}>
+            <IconButton aria-label="Kapat" onClick={onClose} sx={{ position: "absolute", top: 12, right: 12 }}>
+              <Close />
+            </IconButton>
+            <h2 id="trainer-title" className="h2" style={{ paddingRight: 40 }}>{trainer.name}</h2>
+            <div className="row" style={{ marginTop: 12, gap: 8 }}>
+              {(trainer.specialties ?? []).map((s) => <span key={s} className="chip" style={{ cursor: "default" }}>{s}</span>)}
+            </div>
+            <div className="row small" style={{ marginTop: 16 }}>
+              <Rating value={avg?.average ?? 0} precision={0.5} readOnly size="small" sx={{ color: "#fff" }} />
+              <span className="muted">{avg ? (avg.count ? `${avg.average.toFixed(1)} · ${avg.count} değerlendirme` : "Henüz değerlendirme yok") : "…"}</span>
+            </div>
+            {trainer.bio && <p style={{ marginTop: 18, color: "rgba(255,255,255,.8)" }}>{trainer.bio}</p>}
+            <dl className="facts">
+              {trainer.experience ? (<><dt>Deneyim</dt><dd>{trainer.experience} yıl</dd></>) : null}
+              {trainer.certificates?.length ? (<><dt>Sertifikalar</dt><dd>{trainer.certificates.join(", ")}</dd></>) : null}
+            </dl>
+
+            <hr className="divider" style={{ margin: "24px 0" }} />
+
+            {user ? (
+              <div className="stack" style={{ gap: 14 }}>
+                <label htmlFor="res-date" className="h3" style={{ fontSize: "1.2rem" }}>Randevu al</label>
+                <TextField id="res-date" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} slotProps={{ htmlInput: { min, step: 1800 } }} />
+                <button className="btn" onClick={book} disabled={!when || booking}>{booking ? "Oluşturuluyor…" : "Randevuyu oluştur"}</button>
+                <div className="row small" style={{ marginTop: 8 }}>
+                  <span className="muted">Senin puanın:</span>
+                  <Rating value={mine} onChange={(_, v) => rate(v)} sx={{ color: "#fff", "& .MuiRating-iconEmpty": { color: "rgba(255,255,255,.3)" } }} />
+                </div>
+              </div>
+            ) : (
+              <div className="stack" style={{ gap: 12 }}>
+                <p className="muted" style={{ margin: 0 }}>Randevu almak ve puan vermek için giriş yapman gerekiyor.</p>
+                <Link to="/login" state={{ from: "/trainers" }} className="btn" onClick={onClose}>Giriş yap</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </Dialog>
+  );
+}

@@ -1,167 +1,73 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import axios from "axios";
-import { useNavigate, Link } from "react-router-dom";
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  TextField,
-  Typography,
-  Alert,
-  ThemeProvider,
-  createTheme,
-  CssBaseline,
-  Link as MuiLink,
-} from "@mui/material";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Alert, TextField } from "@mui/material";
+import AuthShell from "../components/AuthShell";
+import PasswordField from "../components/PasswordField";
+import { useAuth } from "../context/AuthContext";
+import { errorMessage } from "../lib/api";
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: "#D32F2F",
-    },
-  },
-});
+type Form = { email: string; password: string };
 
-type LoginFormInputs = {
-  email: string;
-  password: string;
-};
-
-const LoginPage: React.FC = () => {
+export default function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from || "/dashboard";
+  const [error, setError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginFormInputs>();
-  const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
+  } = useForm<Form>();
 
-  const onSubmit = async (data: LoginFormInputs) => {
+  const onSubmit = async (data: Form) => {
     setError(null);
     try {
-      const response = await axios.post("/api/auth/login", data);
-      localStorage.setItem("token", response.data.token);
-      navigate("/dashboard");
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Giriş başarısız.");
+      await login(data.email.trim(), data.password);
+      navigate(from, { replace: true });
+    } catch (e) {
+      setError(errorMessage(e, "Giriş yapılamadı."));
     }
   };
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Box
-        sx={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-          overflow: "hidden",
-          backgroundImage:
-            'url("https://i.pinimg.com/1200x/4f/ac/47/4fac47aab141cf9e807d0a107b7bedfd.jpg")',
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
-      >
-        {/* Ana Menüye Dön Butonu - resmin içinde sağ üstte */}
-        <Box
-          sx={{
-            position: "absolute",
-            top: 24,
-            right: 32,
-            zIndex: 2,
-            bgcolor: "rgba(255,255,255,0.85)",
-            borderRadius: 3,
-            boxShadow: 3,
-            px: 2.5,
-            py: 1,
-          }}
-        >
-          <Button
-            variant="text"
-            color="error"
-            sx={{ fontWeight: 700, borderRadius: 2, fontSize: 16 }}
-            onClick={() =>
-              navigate(localStorage.getItem("token") ? "/dashboard" : "/")
-            }
-          >
-            Ana Menüye Dön
-          </Button>
-        </Box>
-        <Card sx={{ width: 350, p: 2, boxShadow: 3 }}>
-          <CardContent>
-            <Typography
-              variant="h5"
-              color="primary"
-              align="center"
-              gutterBottom
-            >
-              Giriş Yap
-            </Typography>
-            {error && (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
-              </Alert>
-            )}
-            <form onSubmit={handleSubmit(onSubmit)} noValidate>
-              <TextField
-                label="Email"
-                type="email"
-                fullWidth
-                margin="normal"
-                {...register("email", {
-                  required: "Email zorunlu",
-                  pattern: {
-                    value: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
-                    message: "Geçerli bir email girin",
-                  },
-                })}
-                error={!!errors.email}
-                helperText={errors.email?.message}
-                autoComplete="email"
-              />
-              <TextField
-                label="Şifre"
-                type="password"
-                fullWidth
-                margin="normal"
-                {...register("password", {
-                  required: "Şifre zorunlu",
-                  minLength: {
-                    value: 6,
-                    message: "Şifre en az 6 karakter olmalı",
-                  },
-                })}
-                error={!!errors.password}
-                helperText={errors.password?.message}
-                autoComplete="current-password"
-              />
-              <Button
-                type="submit"
-                variant="contained"
-                color="primary"
-                fullWidth
-                sx={{ mt: 2, mb: 1 }}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Giriş Yapılıyor..." : "Giriş Yap"}
-              </Button>
-            </form>
-            <Typography variant="body2" align="center" sx={{ mt: 2 }}>
-              Hesabın yok mu?{" "}
-              <MuiLink component={Link} to="/register" color="primary">
-                Kayıt Ol
-              </MuiLink>
-            </Typography>
-          </CardContent>
-        </Card>
-      </Box>
-    </ThemeProvider>
+    <AuthShell
+      title="Tekrar hoş geldin"
+      text="Panelin, randevuların ve üyeliğin seni bekliyor."
+      art="kettlebell"
+      footer={
+        <>
+          Hesabın yok mu? <Link to="/register" className="footer-link" style={{ color: "#fff" }}>Üye ol</Link>
+        </>
+      }
+    >
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="stack" style={{ gap: 18 }}>
+        <TextField
+          label="E-posta"
+          type="email"
+          autoComplete="email"
+          fullWidth
+          {...register("email", {
+            required: "E-posta adresini yaz.",
+            pattern: { value: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, message: "Geçerli bir e-posta adresi yaz." },
+          })}
+          error={!!errors.email}
+          helperText={errors.email?.message}
+        />
+        <PasswordField
+          label="Şifre"
+          autoComplete="current-password"
+          fullWidth
+          {...register("password", { required: "Şifreni yaz." })}
+          error={!!errors.password}
+          helperText={errors.password?.message}
+        />
+        <button type="submit" className="btn btn--block" disabled={isSubmitting} style={{ marginTop: 8 }}>
+          {isSubmitting ? "Giriş yapılıyor…" : "Giriş yap"}
+        </button>
+      </form>
+    </AuthShell>
   );
-};
-
-export default LoginPage;
+}

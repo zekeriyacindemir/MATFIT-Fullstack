@@ -3,89 +3,100 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const redisClient = require("../redis");
 const rabbitMQService = require("../rabbitmq");
+const { sendError } = require("../utils/errors");
+
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const PHONE_RE = /^\d{10,15}$/;
+
+const publicUser = (user) => ({
+  id: user._id,
+  username: user.username,
+  email: user.email,
+  phone: user.phone,
+  profilePic: user.profilePic,
+  role: user.role,
+  balance: user.balance,
+});
 
 exports.register = async (req, res) => {
   try {
-    const { username, email, password, phone } = req.body;
-    // Email veya username daha önce alınmış mı kontrolü
+    const username = String(req.body.username || "").trim();
+    const email = String(req.body.email || "").trim();
+    const phone = String(req.body.phone || "").trim();
+    const password = String(req.body.password || "");
+
+    // Şifre hashlenmeden önce doğrulanmalı (hash her zaman uzun olur)
+    if (username.length < 3 || username.length > 30)
+      return res
+        .status(400)
+        .json({ message: "Kullanıcı adı 3-30 karakter olmalı." });
+    if (!EMAIL_RE.test(email))
+      return res.status(400).json({ message: "Geçerli bir e-posta giriniz." });
+    if (!PHONE_RE.test(phone))
+      return res
+        .status(400)
+        .json({ message: "Telefon 10-15 haneli rakamlardan oluşmalı." });
+    if (password.length < 6)
+      return res
+        .status(400)
+        .json({ message: "Şifre en az 6 karakter olmalı." });
+
     const existingUser = await User.findOne({ $or: [{ email }, { username }] });
     if (existingUser) {
       return res
         .status(400)
-        .json({ message: "Kullanıcı adı veya email zaten kayıtlı." });
+        .json({ message: "Kullanıcı adı veya e-posta zaten kayıtlı." });
     }
-    // Şifreyi hashle
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-    // Yeni kullanıcı oluştur
-    const user = new User({
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = await User.create({
       username,
       email,
       password: hashedPassword,
       phone,
     });
-    await user.save();
 
-    // RabbitMQ'ya yeni kullanıcı mesajı gönder
-    try {
-      await rabbitMQService.sendMessage({
+    // RabbitMQ'ya yeni kullanıcı mesajı gönder (başarısız olsa da kayıt bozulmaz)
+    rabbitMQService
+      .sendMessage({
         type: "user_registration",
         userId: user._id,
         username: user.username,
         email: user.email,
         timestamp: new Date().toISOString(),
         message: `Yeni kullanıcı kayıt oldu: ${username} (${email})`,
-      });
-    } catch (err) {
-      console.error("RabbitMQ mesaj gönderme hatası:", err);
-    }
+      })
+      .catch((err) => console.error("RabbitMQ mesaj gönderme hatası:", err));
 
     res.status(201).json({ message: "Kayıt başarılı." });
   } catch (err) {
-    console.error("REGISTER ERROR:", err, JSON.stringify(err));
-    res
-      .status(500)
-      .json({
-        message: "Sunucu hatası",
-        error: err?.message || "Bilinmeyen hata",
-      });
+    sendError(res, err);
   }
 };
 
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = String(req.body.email || "").trim();
+    const password = String(req.body.password || "");
+    if (!email || !password)
+      return res.status(400).json({ message: "E-posta ve şifre zorunlu." });
+
     const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({ message: "Geçersiz email veya şifre." });
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(400).json({ message: "Geçersiz e-posta veya şifre." });
     }
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: "Geçersiz email veya şifre." });
-    }
-    // JWT token oluştur
     const token = jwt.sign(
       { id: user._id, username: user.username },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
-    // Redis login sayaç artır
     try {
       await redisClient.incr("loginCount");
     } catch (err) {
-      console.error("Redis loginCount artırılamadı:", err);
+      console.error("Redis loginCount artırılamadı:", err.message);
     }
-    res.json({
-      token,
-      user: {
-        id: user._id,
-        username: user.username,
-        email: user.email,
-        phone: user.phone,
-        profilePic: user.profilePic,
-      },
-    });
+    res.json({ token, user: publicUser(user) });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };

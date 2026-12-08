@@ -8,9 +8,10 @@ const {
   deleteCampaign,
 } = require("../controllers/campaignController");
 const verifyToken = require("../middleware/auth");
+const verifyAdmin = require("../middleware/verifyAdmin");
 
 // Kampanya oluştur (korumalı)
-router.post("/", verifyToken, createCampaign);
+router.post("/", verifyToken, verifyAdmin, createCampaign);
 // Tüm kampanyaları getir (sayfalama ve limit ile)
 router.get("/", async (req, res) => {
   try {
@@ -29,8 +30,8 @@ router.get("/", async (req, res) => {
 // ID ile kampanya getir
 router.get("/:id", getCampaignById);
 // Kampanya güncelle (korumalı)
-router.put("/:id", verifyToken, updateCampaign);
+router.put("/:id", verifyToken, verifyAdmin, updateCampaign);
 // Kampanya sil (korumalı)
-router.delete("/:id", verifyToken, deleteCampaign);
+router.delete("/:id", verifyToken, verifyAdmin, deleteCampaign);
 
 module.exports = router;

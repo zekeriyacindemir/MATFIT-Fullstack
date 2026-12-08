@@ -16,4 +16,7 @@ const ReservationSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+ReservationSchema.index({ userId: 1, date: -1 });
+ReservationSchema.index({ trainerId: 1, date: 1 });
+
 module.exports = mongoose.model("Reservation", ReservationSchema);

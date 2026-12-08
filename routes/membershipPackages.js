@@ -10,10 +10,14 @@ router.post("/", auth, verifyAdmin, pkgController.createPackage);
 router.get("/", async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const limit = Math.min(parseInt(req.query.limit) || 50, 100);
     const skip = (page - 1) * limit;
     const [packages, total] = await Promise.all([
-      require("../models/MembershipPackage").find().skip(skip).limit(limit),
+      require("../models/MembershipPackage")
+        .find()
+        .sort({ price: 1 })
+        .skip(skip)
+        .limit(limit),
       require("../models/MembershipPackage").countDocuments(),
     ]);
     res.json({ packages, total });

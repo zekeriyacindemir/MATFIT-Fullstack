@@ -1,4 +1,5 @@
 const Trainer = require("../models/Trainer");
+const { sendError } = require("../utils/errors");
 
 // Yeni antrenör oluştur
 exports.createTrainer = async (req, res) => {
@@ -17,9 +18,7 @@ exports.createTrainer = async (req, res) => {
     await trainer.save();
     res.status(201).json(trainer);
   } catch (err) {
-    res
-      .status(400)
-      .json({ message: "Antrenör oluşturulamadı.", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -29,7 +28,7 @@ exports.getAllTrainers = async (req, res) => {
     const trainers = await Trainer.find();
     res.json(trainers);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -41,7 +40,7 @@ exports.getTrainerById = async (req, res) => {
       return res.status(404).json({ message: "Antrenör bulunamadı." });
     res.json(trainer);
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -55,9 +54,7 @@ exports.updateTrainer = async (req, res) => {
     await trainer.save();
     res.json(trainer);
   } catch (err) {
-    res
-      .status(400)
-      .json({ message: "Güncelleme başarısız.", error: err.message });
+    sendError(res, err);
   }
 };
 
@@ -70,6 +67,6 @@ exports.deleteTrainer = async (req, res) => {
     await trainer.deleteOne();
     res.json({ message: "Antrenör silindi." });
   } catch (err) {
-    res.status(500).json({ message: "Sunucu hatası", error: err.message });
+    sendError(res, err);
   }
 };

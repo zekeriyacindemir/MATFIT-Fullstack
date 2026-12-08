@@ -1,43 +1,46 @@
-version: "3.8"
+name: matfitsitegym
+
 services:
   backend:
     build: .
-    container_name: matfit-backend
+    container_name: matfitsitegym-backend
     ports:
       - "5000:5000"
     env_file:
       - .env
     depends_on:
       - mongo
+      - redis
+      - rabbitmq
     volumes:
       - ./uploads:/app/uploads
     restart: unless-stopped
     networks:
-      - matfit-net
+      - matfitsitegym-net
 
   mongo:
     image: mongo:6
-    container_name: matfit-mongo
+    container_name: matfitsitegym-mongo
     ports:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
     restart: unless-stopped
     networks:
-      - matfit-net
+      - matfitsitegym-net
 
   redis:
     image: redis:7
-    container_name: matfit-redis
+    container_name: matfitsitegym-redis
     ports:
       - "6379:6379"
     restart: unless-stopped
     networks:
-      - matfit-net
+      - matfitsitegym-net
 
   rabbitmq:
     image: rabbitmq:3-management
-    container_name: matfit-rabbitmq
+    container_name: matfitsitegym-rabbitmq
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -46,11 +49,11 @@ services:
       RABBITMQ_DEFAULT_PASS: admin123
     restart: unless-stopped
     networks:
-      - matfit-net
+      - matfitsitegym-net
 
 volumes:
   mongo-data:
 
 networks:
-  matfit-net:
+  matfitsitegym-net:
     driver: bridge

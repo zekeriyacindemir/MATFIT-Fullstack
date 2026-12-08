@@ -1,308 +1,143 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
-import {
-  Box,
-  Card,
-  CardContent,
-  Typography,
-  Chip,
-  Stack,
-  Button,
-  Fade,
-  Skeleton,
-  Snackbar,
-  Alert as MuiAlert,
-} from "@mui/material";
-import CreditCardIcon from "@mui/icons-material/CreditCard";
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
+import { Dialog } from "@mui/material";
+import PageHeader from "../components/PageHeader";
+import { EmptyState, ErrorState, SkeletonGrid } from "../components/States";
+import { api, errorMessage, pickList } from "../lib/api";
+import { date, durationLabel, money } from "../lib/format";
+import type { Membership, MembershipPackage } from "../lib/types";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
-interface MembershipPackage {
-  _id: string;
-  name: string;
-  description?: string;
-  packageType: "monthly" | "quarterly" | "yearly";
-  price: number;
-  durationDays: number;
-  isActive: boolean;
-}
-
-const MembershipPage: React.FC = () => {
-  const [packages, setPackages] = useState<MembershipPackage[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [buyingId, setBuyingId] = useState<string | null>(null);
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: "success" | "error";
-  }>({ open: false, message: "", severity: "success" });
-  const [balance, setBalance] = useState<number>(0);
+export default function MembershipPage() {
+  const { user, refresh } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
+  const [packages, setPackages] = useState<MembershipPackage[]>([]);
+  const [active, setActive] = useState<{ m: Membership; days: number } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<MembershipPackage | null>(null);
+  const [buying, setBuying] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await api.get("/membership-packages");
+      setPackages(pickList<MembershipPackage>(r.data, "packages").filter((p) => p.isActive));
+      if (user) {
+        const m = await api.get("/membership/my");
+        setActive(m.data.active ? { m: m.data.active, days: m.data.daysLeft } : null);
+      }
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
-    axios
-      .get("/api/membership-packages")
-      .then((res) => setPackages(res.data.packages || res.data))
-      .catch(() => setPackages([]))
-      .finally(() => setLoading(false));
-    // Kullanıcı bakiyesini çek
-    const token = localStorage.getItem("token");
-    if (token) {
-      axios
-        .get("/api/profile/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        .then((res) => setBalance(res.data.balance ?? 0))
-        .catch(() => setBalance(0));
-    }
-  }, []);
+    load();
+  }, [load]);
 
-  const handleBuy = async (packageId: string, price: number) => {
-    if (balance < price) {
-      setSnackbar({
-        open: true,
-        message: "Yetersiz bakiye!",
-        severity: "error",
-      });
-      return;
-    }
-    setBuyingId(packageId);
+  const balance = user?.balance ?? 0;
+  const best = packages.length ? packages.reduce((a, b) => (b.price / b.durationDays < a.price / a.durationDays ? b : a)) : null;
+
+  const buy = async () => {
+    if (!confirm) return;
+    setBuying(true);
     try {
-      const token = localStorage.getItem("token");
-      await axios.post(
-        "/api/membership",
-        { packageId },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setSnackbar({
-        open: true,
-        message: "Satın alma başarılı!",
-        severity: "success",
-      });
-      setTimeout(() => {
-        navigate("/dashboard");
-      }, 1200);
-    } catch (err: any) {
-      setSnackbar({
-        open: true,
-        message: err.response?.data?.error || "Satın alma başarısız.",
-        severity: "error",
-      });
+      await api.post("/membership", { packageId: confirm._id });
+      await refresh();
+      toast(`${confirm.name} aktif. İyi antrenmanlar!`);
+      setConfirm(null);
+      navigate("/dashboard");
+    } catch (e) {
+      toast(errorMessage(e, "Satın alma tamamlanamadı."), "error");
     } finally {
-      setBuyingId(null);
+      setBuying(false);
     }
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        backgroundImage:
-          'url("https://i.pinimg.com/1200x/1d/88/12/1d88123cf0c501ff3128e3bb105683b1.jpg")',
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        p: { xs: 2, md: 6 },
-      }}
-    >
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{ mb: 2 }}
-      >
-        <Box
-          sx={{
-            bgcolor: "rgba(255,255,255,0.85)",
-            border: "2px solid #d32f2f",
-            borderRadius: 3,
-            boxShadow: 4,
-            px: 3,
-            py: 1.5,
-            display: "inline-block",
-          }}
-        >
-          <Typography
-            variant="h4"
-            fontWeight={700}
-            align="center"
-            color="#D32F2F"
-            sx={{ letterSpacing: 1 }}
-          >
-            Üyelik Paketleri
-          </Typography>
-        </Box>
-        <Button
-          variant="contained"
-          color="error"
-          sx={{ fontWeight: 600, borderRadius: 3, boxShadow: 2 }}
-          onClick={() =>
-            navigate(localStorage.getItem("token") ? "/dashboard" : "/")
-          }
-        >
-          Ana Menüye Dön
-        </Button>
-      </Stack>
-      {/* Kullanıcı bakiyesi gösterimi */}
-      {localStorage.getItem("token") && (
-        <Typography
-          variant="subtitle1"
-          sx={{
-            bgcolor: "#fbc02d",
-            color: "#d32f2f",
-            px: 2,
-            py: 0.5,
-            borderRadius: 2,
-            fontWeight: 700,
-            mb: 3,
-            fontSize: 18,
-            boxShadow: 1,
-            textAlign: "center",
-            maxWidth: 300,
-            mx: "auto",
-          }}
-        >
-          Bakiye: ₺{balance}
-        </Typography>
-      )}
-      {loading ? (
-        <Stack
-          direction="row"
-          flexWrap="wrap"
-          gap={4}
-          justifyContent="center"
-          mt={4}
-        >
-          {[...Array(3)].map((_, i) => (
-            <Skeleton
-              key={i}
-              variant="rectangular"
-              width={320}
-              height={180}
-              sx={{ borderRadius: 4 }}
-            />
-          ))}
-        </Stack>
-      ) : packages.length === 0 ? (
-        <Box sx={{ textAlign: "center", mt: 8 }}>
-          <Typography variant="h6" color="text.secondary">
-            Henüz üyelik paketi eklenmemiş.
-          </Typography>
-        </Box>
-      ) : (
-        <Stack direction="row" flexWrap="wrap" gap={4} justifyContent="center">
-          {packages.map((pkg) => (
-            <Fade in timeout={800} key={pkg._id}>
-              <Card
-                sx={{
-                  borderRadius: 4,
-                  boxShadow: 6,
-                  p: 2,
-                  width: { xs: "100%", sm: 320, md: 300 },
-                  maxWidth: 340,
-                  bgcolor: pkg.isActive ? "rgba(255,255,255,0.97)" : "#eee",
-                  opacity: pkg.isActive ? 1 : 0.6,
-                  position: "relative",
-                  transition: "0.2s",
-                  "&:hover": {
-                    boxShadow: 12,
-                    transform: "scale(1.03)",
-                  },
-                }}
-              >
-                <CardContent>
-                  <Stack direction="row" spacing={1} alignItems="center" mb={1}>
-                    <CreditCardIcon color="primary" />
-                    <Typography variant="h6" fontWeight={700} color="#D32F2F">
-                      {pkg.name}
-                    </Typography>
-                  </Stack>
-                  <Typography variant="body2" color="text.secondary" mb={1}>
-                    {pkg.description || "Açıklama yok."}
-                  </Typography>
-                  <Chip
-                    icon={<EmojiEventsIcon />}
-                    label={`${pkg.durationDays} gün`}
-                    color="info"
-                    size="small"
-                    sx={{ fontWeight: 600, mb: 1 }}
-                  />
-                  <Typography variant="h5" fontWeight={700} color="#111" mb={1}>
-                    ₺{pkg.price}
-                  </Typography>
-                  {!pkg.isActive && (
-                    <Chip
-                      label="Pasif"
-                      color="default"
-                      size="small"
-                      sx={{ position: "absolute", top: 12, right: 12 }}
-                    />
-                  )}
-                  {pkg.isActive &&
-                    (localStorage.getItem("token") ? (
-                      <Button
-                        variant="contained"
-                        color="inherit"
-                        fullWidth
-                        sx={{
-                          mt: 2,
-                          fontWeight: 700,
-                          borderRadius: 2,
-                          bgcolor: "#111",
-                          color: "#fff",
-                          "&:hover": { bgcolor: "#222" },
-                        }}
-                        onClick={() => handleBuy(pkg._id, pkg.price)}
-                        disabled={buyingId === pkg._id || balance < pkg.price}
-                      >
-                        {buyingId === pkg._id
-                          ? "Satın Alınıyor..."
-                          : balance < pkg.price
-                          ? "Yetersiz Bakiye"
-                          : "Satın Al"}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="contained"
-                        color="inherit"
-                        fullWidth
-                        sx={{
-                          mt: 2,
-                          fontWeight: 700,
-                          borderRadius: 2,
-                          bgcolor: "#111",
-                          color: "#fff",
-                          "&:hover": { bgcolor: "#222" },
-                        }}
-                        onClick={() =>
-                          setSnackbar({
-                            open: true,
-                            message: "Giriş yapmalısınız",
-                            severity: "error",
-                          })
-                        }
-                      >
-                        Satın Al
-                      </Button>
-                    ))}
-                </CardContent>
-              </Card>
-            </Fade>
-          ))}
-        </Stack>
-      )}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={2500}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <MuiAlert severity={snackbar.severity} sx={{ width: "100%" }}>
-          {snackbar.message}
-        </MuiAlert>
-      </Snackbar>
-    </Box>
-  );
-};
+    <div className="page container">
+      <PageHeader
+        title="Üyelik paketleri"
+        text="Salonun tamamı ve antrenör randevuları tüm paketlere dahil. Ücret bakiyenden düşülür."
+        aside={user ? <div className="card" style={{ padding: "14px 22px" }}><span className="muted small">Bakiyen</span><div className="h3">{money(balance)}</div></div> : undefined}
+      />
 
-export default MembershipPage;
+      {active && (
+        <div className="card row" style={{ justifyContent: "space-between", marginBottom: 32 }}>
+          <div>
+            <div className="h3">Aktif üyeliğin var</div>
+            <p className="muted" style={{ margin: "6px 0 0" }}>
+              {active.m.packageId?.name ? `${active.m.packageId.name}, ` : ""}{date(active.m.endDate)} tarihine kadar geçerli. {active.days} gün kaldı.
+            </p>
+          </div>
+          <Link to="/profile" className="btn btn--ghost btn--sm">Üyeliği yönet</Link>
+        </div>
+      )}
+
+      {loading ? (
+        <SkeletonGrid count={3} height={420} />
+      ) : error ? (
+        <ErrorState text={error} onRetry={load} />
+      ) : packages.length === 0 ? (
+        <EmptyState title="Şu an satışta paket yok" text="Yeni paketler eklendiğinde burada görünecek." />
+      ) : (
+        <div className="grid-fit">
+          {packages.map((p, i) => {
+            const enough = balance >= p.price;
+            return (
+              <motion.article
+                key={p._id}
+                className="card card--paper price-card"
+                initial={{ opacity: 0, y: 40 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.5 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <h2 className="h3">{p.name}</h2>
+                  {best && p._id === best._id && <span className="badge-dark">Günlük en uygun</span>}
+                </div>
+                {p.description && <p style={{ margin: "10px 0 0", color: "#444" }}>{p.description}</p>}
+                <p className="small" style={{ margin: "28px 0 0", color: "#555" }}>{durationLabel(p.durationDays)} boyunca</p>
+                <p className="price">{money(p.price)}</p>
+                <p className="small" style={{ margin: "0 0 24px", color: "#555" }}>Günlük {money(p.price / p.durationDays)}</p>
+                {!user ? (
+                  <Link to="/login" state={{ from: "/membership" }} className="btn btn--dark btn--block">Satın almak için giriş yap</Link>
+                ) : active ? (
+                  <button className="btn btn--dark btn--block" disabled>Aktif üyeliğin bitince alabilirsin</button>
+                ) : (
+                  <button className="btn btn--dark btn--block" disabled={!enough} onClick={() => setConfirm(p)}>
+                    {enough ? "Bu paketi satın al" : `Bakiye yetersiz (${money(p.price - balance)} eksik)`}
+                  </button>
+                )}
+              </motion.article>
+            );
+          })}
+        </div>
+      )}
+
+      <Dialog open={!!confirm} onClose={() => !buying && setConfirm(null)} maxWidth="xs" fullWidth aria-labelledby="confirm-title">
+        {confirm && (
+          <div style={{ padding: 28 }}>
+            <h2 id="confirm-title" className="h3">{confirm.name} satın alınsın mı?</h2>
+            <dl className="facts" style={{ marginTop: 20 }}>
+              <dt>Süre</dt><dd>{durationLabel(confirm.durationDays)}</dd>
+              <dt>Ücret</dt><dd>{money(confirm.price)}</dd>
+              <dt>Kalan bakiye</dt><dd>{money(balance - confirm.price)}</dd>
+            </dl>
+            <div className="row" style={{ marginTop: 28, justifyContent: "flex-end" }}>
+              <button className="btn btn--ghost btn--sm" onClick={() => setConfirm(null)} disabled={buying}>Vazgeç</button>
+              <button className="btn btn--sm" onClick={buy} disabled={buying}>{buying ? "Satın alınıyor…" : "Satın al"}</button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+    </div>
+  );
+}

@@ -10,7 +10,15 @@ class RabbitMQService {
   async connect() {
     try {
       this.connection = await amqp.connect(
-        "amqp://admin:admin123@rabbitmq:5672"
+        process.env.RABBITMQ_URL || "amqp://admin:admin123@rabbitmq:5672"
+      );
+      // Bağlantı koparsa bir sonraki istekte yeniden bağlanılsın
+      this.connection.on("close", () => {
+        this.connection = null;
+        this.channel = null;
+      });
+      this.connection.on("error", (e) =>
+        console.error("RabbitMQ bağlantı hatası:", e.message)
       );
       this.channel = await this.connection.createChannel();
       await this.channel.assertQueue(this.queueName, { durable: true });
