@@ -104,7 +104,7 @@ Para ve stok gibi hassas işlemler için şunlara dikkat ettim:
 - **Arama:** Kullanıcının yazdığı metin, veritabanı sorgusuna zarar veremeyecek şekilde temizleniyor.
 - **Ağ:** Docker servisleri sadece bu bilgisayara açık, aynı ağdaki başka cihazlar erişemiyor.
 - **Bağımlılıklar:** `npm audit` sonucu 0 açık.
-- **Gizli bilgiler:** `.env` dosyası depoda yok. Örnek ayarlar `.env.example` dosyasında.
+- **Gizli bilgiler:** Ayar dosyaları (`.env`) depoda yok.
 
 ## Kurulum
 
@@ -115,9 +115,10 @@ Para ve stok gibi hassas işlemler için şunlara dikkat ettim:
 ```bash
 git clone https://github.com/zekeriyacindemir/MATFIT-Fullstack.git
 cd MATFIT-Fullstack
-cp .env.example .env        # sonra JWT_SECRET'a uzun, rastgele bir değer yazın
 docker compose up -d --build
 ```
+
+> Başlatmadan önce proje klasöründe bir `.env` dosyası oluşturun. Gereken ayarlar: `MONGO_URI`, `JWT_SECRET`, `PORT`, `REDIS_URL`, `RABBITMQ_URL`, `CLIENT_ORIGIN`. `JWT_SECRET` için uzun ve rastgele bir değer kullanın.
 
 | Servis | Adres |
 |---|---|

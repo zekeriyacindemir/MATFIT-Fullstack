@@ -11,3 +11,4 @@ uploads/*
 
 # Kişisel çalışma notları (sadece bilgisayarda)
 DEVAM-NOTLARI.md
+.env.example
