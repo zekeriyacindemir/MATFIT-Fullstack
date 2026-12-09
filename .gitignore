@@ -8,3 +8,6 @@ uploads/*
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# Kişisel çalışma notları (sadece bilgisayarda)
+DEVAM-NOTLARI.md
