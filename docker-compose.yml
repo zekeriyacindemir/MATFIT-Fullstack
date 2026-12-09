@@ -5,7 +5,7 @@ services:
     build: .
     container_name: matfitsitegym-backend
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     env_file:
       - .env
     depends_on:
@@ -22,7 +22,7 @@ services:
     image: mongo:6
     container_name: matfitsitegym-mongo
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27018:27017"   # 27017 bu bilgisayardaki MongoDB servisinde
     volumes:
       - mongo-data:/data/db
     restart: unless-stopped
@@ -33,7 +33,7 @@ services:
     image: redis:7
     container_name: matfitsitegym-redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     restart: unless-stopped
     networks:
       - matfitsitegym-net
@@ -42,8 +42,8 @@ services:
     image: rabbitmq:3-management
     container_name: matfitsitegym-rabbitmq
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin123

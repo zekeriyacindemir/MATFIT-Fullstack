@@ -1,5 +1,5 @@
 
-FROM node:20
+FROM node:24
 
 # Çalışma dizini oluştur
 WORKDIR /app

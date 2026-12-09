@@ -6,7 +6,7 @@ Bu dosya, bir sonraki çalışmada nereden devam edeceğimizi hatırlamak için.
 ## Proje nerede?
 
 - **Klasör:** `Masaüstü\matfitsitegym`. Tek spor sitesi bu. Eski `bütproje` ve yedekleri silindi.
-- **GitHub:** https://github.com/zekeriyacindemir/MATFIT-Fullstack (herkese açık, `main` dalı). Son kayıt: `5457a09`.
+- **GitHub:** https://github.com/zekeriyacindemir/MATFIT-Fullstack (herkese açık, `main` dalı). Son kayıt: `34e894c`.
 - **Canlı site (sadece ön yüz):** https://matfitt.vercel.app (Vercel projesi `matfitt`, hesap `zekeriyacindemir`). GitHub'a her yüklemede kendiliğinden güncellenir.
 
 ## Nasıl çalıştırılır?
@@ -27,8 +27,8 @@ npm run dev                   # http://localhost:3000
 | Parça | Teknoloji | Nerede |
 |---|---|---|
 | Ön yüz | React 19, TypeScript, Vite, MUI, Motion, Lenis | `frontend/` (yerelde :3000, canlıda Vercel) |
-| Backend | Node.js, Express, Mongoose, JWT | Docker `matfitsitegym-backend` (:5000) |
-| Veritabanı | MongoDB 6 | Docker `matfitsitegym-mongo` |
+| Backend | Node.js 24, Express, Mongoose 9, JWT | Docker `matfitsitegym-backend` (:5000) |
+| Veritabanı | MongoDB 6 | Docker `matfitsitegym-mongo` (bu bilgisayardan: `localhost:27018`) |
 | Giriş sayacı | Redis 7 | Docker `matfitsitegym-redis` |
 | Kayıt kuyruğu | RabbitMQ 3 | Docker `matfitsitegym-rabbitmq` (panel :15672) |
 | Otomatik kontrol | GitHub Actions | `.github/workflows/ci-cd.yml` |
@@ -66,7 +66,7 @@ npm run dev                   # http://localhost:3000
 
 ## Yapılacaklar (sırayla)
 
-1. ~~Güvenlik açıklarını kapatmak~~ **Yapıldı (9 Aralık):** `npm audit fix` + Mongoose 8 → 9 (MongoDB sürücüsü 7.9). `new: true` ayarları `returnDocument: "after"` yapıldı. Backend açıkları: 0. Giriş, kayıt, bakiye, satın alma, üyelik, puanlama, arama ve profil denendi, çalışıyor. **GitHub'a henüz yüklenmedi.**
+1. ~~Güvenlik açıklarını kapatmak~~ **Yapıldı (9 Aralık):** `npm audit fix` + Mongoose 8 → 9 (MongoDB sürücüsü 7.9). `new: true` ayarları `returnDocument: "after"` yapıldı. Backend açıkları: 0. Giriş, kayıt, bakiye, satın alma, üyelik, puanlama, arama ve profil denendi, çalışıyor. GitHub'a yüklendi (`34e894c`), CI başarılı.
 2. **Backend'i internete taşımak:** Canlı sitede şu an antrenörler, paketler, ürünler, giriş ve kayıt çalışmıyor, çünkü backend sadece bu bilgisayarda. Ücretsiz seçenekler:
    - Render (backend)
    - MongoDB Atlas (veritabanı)
@@ -80,12 +80,12 @@ npm run dev                   # http://localhost:3000
    - MongoDB'ye şifre koymak.
    - `CLIENT_ORIGIN`'e canlı site adresini eklemek.
 4. ~~E-postayı gizlemek~~ **Karar (9 Aralık):** Kayıtlarda Gmail adresinin görünmesi sorun değil, gizlenmeyecek. Git ayarı olduğu gibi kalıyor.
-5. **Docker portlarını kısıtlamak:** Konteyner portları (5000, 27017, 6379, 5672, 15672) aynı Wi-Fi ağındaki cihazlardan erişilebilir olabilir. `docker-compose.yml`'de `127.0.0.1:` ile sadece bu bilgisayara açmak.
+5. ~~Docker portlarını kısıtlamak~~ **Yapıldı (9 Aralık):** Bütün portlar `127.0.0.1:` ile sadece bu bilgisayara açık, Wi-Fi'dan erişilemediği denendi. Docker'daki MongoDB bu bilgisayarda **27018** portunda, çünkü 27017'yi Windows'taki ayrı MongoDB servisi kullanıyor. Compass ile sitenin veritabanına bakmak için: `mongodb://localhost:27018`.
 6. **Vercel temizliği:** Eski kopyalar `matfitfrontendd`, `matfits` ve `frontend` panelden silinebilir.
 7. **Test kullanıcısı:** `test231166` yerel veritabanında duruyor, silinebilir.
 8. **İsteğe bağlı:**
    - GitHub deposunu `matfitsitegym` olarak yeniden adlandırmak.
-   - Node 20 desteği bitti (Nisan 2026). `Dockerfile` (`node:20`) ve GitHub Actions dosyasını Node 22 veya 24'e almak.
+   - ~~Node 20 → güncel sürüm~~ **Yapıldı (9 Aralık):** `Dockerfile` ve GitHub Actions Node 24'te (desteği Nisan 2028'e kadar). Actions araçları da güncellendi (checkout v7, setup-node v7, setup-buildx v4).
    - Ürün düzenleme ve silme ekranı eklemek (şu an sadece ekleme var).
 
 ## Güvenlik durumu

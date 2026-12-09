@@ -1,62 +1,133 @@
+<div align="center">
+
 # MatFit
 
-Bir spor salonunun üyelik, antrenör rezervasyonu ve ürün satışı gibi işlerini tek yerden yönetmek için yaptığım full-stack web uygulaması. Backend tarafında Node.js/Express ile REST API yazdım, arayüzü React + TypeScript ile geliştirdim. Servisleri Docker Compose ile birlikte ayağa kaldırıyorum.
+**Antrenörü, üyeliği ve alışverişi tek yerde toplayan modern bir spor salonu uygulaması**
 
-Canlı arayüz: https://matfitt.vercel.app
+[![CI/CD](https://github.com/zekeriyacindemir/MATFIT-Fullstack/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/zekeriyacindemir/MATFIT-Fullstack/actions/workflows/ci-cd.yml)
+![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9-47A248?logo=mongodb&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-## Neler var?
+[Canlı arayüz](https://matfitt.vercel.app) · [Özellikler](#özellikler) · [Mimari](#mimari) · [Kurulum](#kurulum)
 
-- Kayıt / giriş (JWT), şifreler bcrypt ile saklanıyor
-- Üyelik paketleri ve üyelik satın alma
-- Antrenör listesi ve rezervasyon
-- Ürün listesi, satın alma, promosyon kodları ve kampanyalar
-- Ürünlere yorum ve puan verme
-- Antrenman, beslenme ve motivasyon içerikleri
-- Profil düzenleme ve profil fotoğrafı yükleme (multer)
-- Yönetim paneli: üyelere bakiye yükleme ve mağazaya ürün ekleme
+![MatFit ana sayfa](docs/screenshots/anasayfa.jpg)
 
-## Kullandığım teknolojiler
+</div>
+
+## Proje hakkında
+
+Bir spor salonuna gelen herkes aynı üç soruyu soruyor: *Kiminle çalışacağım, ne kadar ödeyeceğim ve ilerlediğimi nasıl göreceğim?* MatFit bu soruların cevabını tek bir hesapta topluyor.
+
+Üye, antrenörünü branşına göre seçip randevu alıyor, paketini bakiyesiyle satın alıyor ve kalan günlerini panelinden takip ediyor. Salon yöneticisi ise üyelere bakiye yüklüyor ve mağazaya ürün ekliyor.
+
+Bu projede bir web uygulamasının bütün katmanlarını kendim kurdum:
+- REST API ve veritabanı tasarımı
+- Önbellek ve mesaj kuyruğu
+- Docker ile çalışan servisler
+- Otomatik kontrol (CI/CD)
+- Siyah-beyaz, hareketli, modern bir arayüz
+
+> **Not:** Canlı sitede şu an sadece arayüz yayında. Backend henüz bir sunucuya taşınmadı. Giriş, kayıt ve veri gerektiren sayfaları denemek için projeyi [yerelde çalıştırabilirsiniz](#kurulum).
+
+## Ekran görüntüleri
+
+| Antrenörler | Üyelik paketleri |
+|---|---|
+| ![Antrenörler](docs/screenshots/antrenorler.jpg) | ![Üyelik paketleri](docs/screenshots/uyelik.jpg) |
+| **Mağaza** | **Hakkında** |
+| ![Mağaza](docs/screenshots/magaza.jpg) | ![Hakkında](docs/screenshots/hakkinda.jpg) |
+
+## Özellikler
+
+### Üyeler için
+- **Hesap:** kayıt olma, giriş yapma, profil düzenleme, profil fotoğrafı yükleme
+- **Antrenörler:** isimle arama, branşa göre filtreleme, randevu alma
+- **Üyelik:** 45 gün, 90 gün ve 1 yıllık paketler; kalan gün takibi
+- **Mağaza:** sepet, bakiyeyle satın alma, stok takibi, promosyon kodları ve kampanyalar
+- **Etkileşim:** ürünlere yorum yapma, ürünlere ve antrenörlere puan verme
+- **İçerik:** antrenman, beslenme ve motivasyon içerikleri
+- **Arama:** ürün, antrenör, antrenman ve kampanyalarda tek kutudan arama
+
+### Yöneticiler için
+- `/admin` paneli (sadece yönetici rolü)
+- Üyelere bakiye yükleme
+- Mağazaya yeni ürün ekleme
+- Giriş sayısı ve kayıt kuyruğu istatistikleri
+
+### Arayüz
+- Açılış ekranı ve sayfa geçiş animasyonları
+- Ana sayfada sırayla oynayan arka plan videoları
+- Fareye tepki veren noktalı arka plan
+- Halter şeklinde özel imleç
+- Lenis ile yumuşak kaydırma
+- Masaüstü ve mobil uyumlu tasarım
+
+## Teknolojiler
 
 | Katman | Teknoloji |
 |---|---|
-| Backend | Node.js, Express, Mongoose |
-| Veritabanı | MongoDB |
-| Frontend | React 19, TypeScript, Vite, Material UI, Motion, Lenis, Axios |
-| Altyapı | Docker, Docker Compose, Redis, RabbitMQ, GitHub Actions |
-| Güvenlik | JWT, bcrypt, helmet, express-rate-limit |
+| **Arayüz** | React 19, TypeScript, Vite, Material UI, Motion, Lenis, React Router, Axios |
+| **Backend** | Node.js 24, Express, Mongoose 9, JWT, bcrypt, Multer |
+| **Veritabanı** | MongoDB 6 |
+| **Önbellek** | Redis 7 |
+| **Mesaj kuyruğu** | RabbitMQ 3 |
+| **Altyapı** | Docker, Docker Compose, GitHub Actions, Vercel |
+| **Güvenlik** | Helmet, express-rate-limit, CORS izin listesi |
 
-**Redis'i** giriş sayısını tutmak için kullandım: her başarılı girişte `loginCount` anahtarı artıyor ve `/api/login-count` üzerinden okunuyor.
-**RabbitMQ'yu** yeni kayıt olan kullanıcıları `user_registrations` kuyruğuna göndermek için kullandım; admin yetkisiyle `/api/rabbitmq/messages` üzerinden okunabiliyor. Amacım kayıt sonrası işleri (ör. hoş geldin e-postası) ana istekten ayırmaktı.
+## Mimari
 
-Giriş endpoint'ine ayrıca daha sıkı bir rate limit koydum (15 dakikada 10 deneme).
-
-## Proje yapısı
-
-```
-├── app.js              # Express uygulaması ve route'lar
-├── config/db.js        # MongoDB bağlantısı
-├── controllers/        # İş mantığı
-├── models/             # Mongoose şemaları (User, Product, Reservation ...)
-├── routes/             # API endpoint'leri (/api/...)
-├── middleware/         # auth, admin kontrolü, dosya yükleme
-├── redis.js            # Redis istemcisi
-├── rabbitmq.js         # RabbitMQ servisi
-├── frontend/           # React + TypeScript arayüz
-└── docker-compose.yml  # backend + mongo + redis + rabbitmq
+```mermaid
+flowchart LR
+    U[Kullanıcı] --> F[React arayüzü<br/>Vite · Vercel]
+    F -- "/api istekleri" --> B[Express API<br/>Node.js 24]
+    B --> M[(MongoDB<br/>üyeler · ürünler · randevular)]
+    B --> R[(Redis<br/>giriş sayacı)]
+    B --> Q[[RabbitMQ<br/>kayıt kuyruğu]]
 ```
 
-## Çalıştırma
+- **Redis:** Her başarılı girişte sayacı artırıyor. Yönetici bu sayıyı `/api/login-count` üzerinden görebiliyor.
+- **RabbitMQ:** Yeni kayıt olan kullanıcılar `user_registrations` kuyruğuna gidiyor. Amaç, kayıt sonrası işleri (örneğin hoş geldin e-postası) ana istekten ayırmak.
+- **Docker Compose:** Dört servisi (backend, MongoDB, Redis, RabbitMQ) tek komutla birlikte başlatıyor.
+
+## Güvenlik
+
+Para ve stok gibi hassas işlemler için şunlara dikkat ettim:
+
+- **Şifreler:** bcrypt ile şifrelenerek saklanıyor. Oturumlar JWT ile yönetiliyor.
+- **Yetki kontrolü:** Yönetici işlemleri ayrı bir kontrolden geçiyor. Kullanıcılar sadece kendi verilerini değiştirebiliyor.
+- **Atomik işlemler:** Bakiye ve stok tek adımda güncelleniyor. Bakiye yetmezse ya da bir hata olursa düşülen tutar ve stok geri alınıyor.
+- **Giriş sınırı:** Giriş denemeleri 15 dakikada 10 ile sınırlı. Genel API istekleri de sınırlı.
+- **Dosya yükleme:** Sadece resim dosyaları kabul ediliyor, en fazla 2 MB.
+- **Arama:** Kullanıcının yazdığı metin, veritabanı sorgusuna zarar veremeyecek şekilde temizleniyor.
+- **Ağ:** Docker servisleri sadece bu bilgisayara açık, aynı ağdaki başka cihazlar erişemiyor.
+- **Bağımlılıklar:** `npm audit` sonucu 0 açık.
+- **Gizli bilgiler:** `.env` dosyası depoda yok. Örnek ayarlar `.env.example` dosyasında.
+
+## Kurulum
+
+**Gerekenler:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) ve [Node.js 24](https://nodejs.org/)
+
+### 1. Backend ve servisler
 
 ```bash
 git clone https://github.com/zekeriyacindemir/MATFIT-Fullstack.git
 cd MATFIT-Fullstack
-cp .env.example .env
-docker compose up --build
+cp .env.example .env        # sonra JWT_SECRET'a uzun, rastgele bir değer yazın
+docker compose up -d --build
 ```
 
-Backend `http://localhost:5000` adresinde açılır. RabbitMQ yönetim paneli: `http://localhost:15672`.
+| Servis | Adres |
+|---|---|
+| Backend API | http://localhost:5000 (`/api/health` ile kontrol) |
+| MongoDB | `mongodb://localhost:27018` (Compass ile bağlanmak için) |
+| RabbitMQ paneli | http://localhost:15672 |
 
-Arayüzü ayrıca çalıştırmak için:
+> MongoDB bu bilgisayarda **27018** portunda açılıyor. Bilgisayarınızda ayrıca kurulu bir MongoDB varsa çakışmasın diye. Backend veritabanına Docker'ın kendi iç ağından bağlanıyor.
+
+### 2. Arayüz
 
 ```bash
 cd frontend
@@ -64,10 +135,58 @@ npm install
 npm run dev
 ```
 
-Arayüz `http://localhost:3000` adresinde açılır; `/api` istekleri otomatik olarak backend'e yönlendirilir.
+Arayüz http://localhost:3000 adresinde açılır. `/api` istekleri otomatik olarak backend'e yönlendirilir.
 
-## Sonraki adımlar
+### Durdurmak için
 
-- Backend için birim testleri yazmak (şu an CI sadece build alıyor)
-- Redis'i ürün listesi gibi sık okunan veriler için önbellek olarak da kullanmak
-- RabbitMQ kuyruğunu dinleyen ayrı bir worker ile e-posta gönderimi
+```bash
+docker compose stop
+```
+
+## API'den örnekler
+
+| Uç | Ne yapar | Erişim |
+|---|---|---|
+| `POST /api/auth/register` · `POST /api/auth/login` | Kayıt ve giriş | Herkes |
+| `GET /api/trainers` · `GET /api/products` · `GET /api/membership-packages` | Listeler | Herkes |
+| `GET /api/search?q=` | Ürün, antrenör, antrenman ve kampanya arama | Herkes |
+| `POST /api/reservations` · `GET /api/reservations/my` | Randevu al, randevularım | Üye |
+| `POST /api/membership` · `GET /api/membership/my` | Paket satın al, üyeliğim | Üye |
+| `POST /api/purchases` · `GET /api/purchases/my` | Ürün satın al, siparişlerim | Üye |
+| `POST /api/ratings` · `POST /api/comments` | Puan ver, yorum yap | Üye |
+| `GET /api/admin/users` · `PUT /api/admin/users/:id/balance` | Üyeler, bakiye yükleme | Yönetici |
+| `POST /api/products` | Ürün ekleme | Yönetici |
+
+## Proje yapısı
+
+```
+├── app.js               # Express uygulaması, güvenlik ayarları ve yollar
+├── config/db.js         # MongoDB bağlantısı
+├── controllers/         # İş mantığı
+├── models/              # Mongoose şemaları (User, Product, Reservation ...)
+├── routes/              # API uçları (/api/...)
+├── middleware/          # Giriş ve yönetici kontrolü, dosya yükleme
+├── redis.js             # Redis istemcisi
+├── rabbitmq.js          # RabbitMQ servisi
+├── frontend/            # React + TypeScript arayüz
+│   ├── src/pages/       # Sayfalar (Ana sayfa, Antrenörler, Mağaza, Yönetim ...)
+│   └── src/components/  # Ortak bileşenler (menü, video, imleç ...)
+├── docs/screenshots/    # README görselleri
+├── docker-compose.yml   # backend + mongo + redis + rabbitmq
+└── .github/workflows/   # CI/CD
+```
+
+## Yol haritası
+
+- [x] Modern, siyah-beyaz arayüz ve yönetim paneli
+- [x] Yetki kontrolleri ve atomik bakiye/stok işlemleri
+- [x] Bağımlılık güvenlik açıklarının kapatılması (Mongoose 9, Node 24)
+- [ ] Backend'i internete taşımak (Render, MongoDB Atlas, Upstash, CloudAMQP)
+- [ ] Mağazada ürün düzenleme ve silme
+- [ ] Backend için birim testleri
+- [ ] Redis'i sık okunan veriler için önbellek olarak kullanmak
+- [ ] RabbitMQ kuyruğunu dinleyen, e-posta gönderen ayrı bir servis
+
+## Geliştirici
+
+**Zekeriya Cindemir**: [GitHub](https://github.com/zekeriyacindemir)
