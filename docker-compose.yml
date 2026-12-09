@@ -45,8 +45,9 @@ services:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: admin
-      RABBITMQ_DEFAULT_PASS: admin123
+      # Kullanıcı adı ve şifre .env dosyasından gelir (depoda yok)
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?.env dosyasinda RABBITMQ_USER yok}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?.env dosyasinda RABBITMQ_PASS yok}
     restart: unless-stopped
     networks:
       - matfitsitegym-net

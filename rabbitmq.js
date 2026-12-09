@@ -8,10 +8,13 @@ class RabbitMQService {
   }
 
   async connect() {
+    // Bağlantı adresi (kullanıcı adı ve şifreyle) sadece .env dosyasından gelir
+    if (!process.env.RABBITMQ_URL) {
+      console.error("RabbitMQ bağlantı hatası: .env dosyasında RABBITMQ_URL yok");
+      return;
+    }
     try {
-      this.connection = await amqp.connect(
-        process.env.RABBITMQ_URL || "amqp://admin:admin123@rabbitmq:5672"
-      );
+      this.connection = await amqp.connect(process.env.RABBITMQ_URL);
       // Bağlantı koparsa bir sonraki istekte yeniden bağlanılsın
       this.connection.on("close", () => {
         this.connection = null;
