@@ -6,7 +6,7 @@ Bu dosya, bir sonraki çalışmada nereden devam edeceğimizi hatırlamak için.
 ## Proje nerede?
 
 - **Klasör:** `Masaüstü\matfitsitegym`. Tek spor sitesi bu. Eski `bütproje` ve yedekleri silindi.
-- **GitHub:** https://github.com/zekeriyacindemir/MATFIT-Fullstack (herkese açık, `main` dalı). Son kayıt: `34e894c`.
+- **GitHub:** https://github.com/zekeriyacindemir/MATFIT-Fullstack (herkese açık, `main` dalı). Son kayıt: `b3a6919`.
 - **Canlı site (sadece ön yüz):** https://matfitt.vercel.app (Vercel projesi `matfitt`, hesap `zekeriyacindemir`). GitHub'a her yüklemede kendiliğinden güncellenir.
 
 ## Nasıl çalıştırılır?
@@ -64,10 +64,15 @@ npm run dev                   # http://localhost:3000
 - Vercel'in derleme hatası düzeltildi (`frontend/vercel.json`, `@types/node`). Canlı sitede yeni tasarım yayında.
 - Eski kopyalar silindi: `bütproje` ve yedek klasörü, eski Docker konteynerleri, veritabanı alanları ve imajları.
 
+- **README yenilendi (9 Aralık, `b3a6919`):** tanıtım, ekran görüntüleri (`docs/screenshots/`), mimari şema, güvenlik ve kurulum. Ekran görüntüsü sadece herkese açık sayfalardan alındı.
+
+- **Tanıtım modu (9 Aralık):** Backend'e ulaşılamayınca (canlı site) ön yüz `frontend/src/lib/demo.ts` içindeki örnek verileri gösteriyor (8 antrenör, 3 paket, 12 ürün). Giriş, kayıt ve satın alma "tanıtım sürümü" mesajı veriyor. Sol altta "Tanıtım sürümü" etiketi var. Mantık `frontend/src/lib/api.ts` içinde. Backend yüklenince kendiliğinden gerçek verilere geçer. Not: Panelden eklenen ürünler tanıtım sürümünde görünmez; görünmesi için `demo.ts` güncellenmeli.
+- **Karar (9 Aralık):** Site şimdilik kullanılmayacak, vitrin olarak duracak. Backend'i internete taşımak, kullanıma açılırken yapılacak.
+
 ## Yapılacaklar (sırayla)
 
 1. ~~Güvenlik açıklarını kapatmak~~ **Yapıldı (9 Aralık):** `npm audit fix` + Mongoose 8 → 9 (MongoDB sürücüsü 7.9). `new: true` ayarları `returnDocument: "after"` yapıldı. Backend açıkları: 0. Giriş, kayıt, bakiye, satın alma, üyelik, puanlama, arama ve profil denendi, çalışıyor. GitHub'a yüklendi (`34e894c`), CI başarılı.
-2. **Backend'i internete taşımak:** Canlı sitede şu an antrenörler, paketler, ürünler, giriş ve kayıt çalışmıyor, çünkü backend sadece bu bilgisayarda. Ücretsiz seçenekler:
+2. **Backend'i internete taşımak (site kullanıma açılırken):** Canlı sitede şu an antrenörler, paketler, ürünler, giriş ve kayıt çalışmıyor, çünkü backend sadece bu bilgisayarda. Ücretsiz seçenekler:
    - Render (backend)
    - MongoDB Atlas (veritabanı)
    - Upstash (Redis)

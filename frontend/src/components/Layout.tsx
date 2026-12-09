@@ -6,6 +6,7 @@ import Footer from "./Footer";
 import Cursor from "./Cursor";
 import Preloader from "./Preloader";
 import CartDrawer from "./CartDrawer";
+import DemoBadge from "./DemoBadge";
 
 function ScrollReset() {
   const { pathname } = useLocation();
@@ -43,6 +44,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <main id="main">{children}</main>
       {!bare && <Footer />}
       <CartDrawer />
+      <DemoBadge />
     </>
   );
 }
