@@ -17,7 +17,7 @@ exports.addBalance = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.params.userId,
       { $inc: { balance: amount } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!user) return res.status(404).json({ error: "Kullanıcı bulunamadı." });
     res.json({ message: "Bakiye başarıyla eklendi.", balance: user.balance });

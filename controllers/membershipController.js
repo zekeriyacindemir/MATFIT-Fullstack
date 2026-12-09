@@ -43,7 +43,7 @@ exports.createMembership = async (req, res) => {
     const user = await User.findOneAndUpdate(
       { _id: req.user._id, balance: { $gte: pkg.price } },
       { $inc: { balance: -pkg.price } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!user) return res.status(400).json({ error: "Yetersiz bakiye." });
 

@@ -24,7 +24,7 @@ exports.updatePackage = async (req, res) => {
     const pkg = await MembershipPackage.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!pkg) return res.status(404).json({ error: "Paket bulunamadı" });
     res.json(pkg);

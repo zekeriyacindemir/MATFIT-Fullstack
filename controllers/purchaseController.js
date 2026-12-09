@@ -46,7 +46,7 @@ exports.createPurchase = async (req, res) => {
     const user = await User.findOneAndUpdate(
       { _id: req.user._id, balance: { $gte: totalPrice } },
       { $inc: { balance: -totalPrice } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!user)
       throw Object.assign(new Error("Yetersiz bakiye"), { http: 400 });

@@ -32,7 +32,7 @@ exports.getCampaignById = async (req, res) => {
 exports.updateCampaign = async (req, res) => {
   try {
     const campaign = await Campaign.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
+      returnDocument: "after",
     });
     if (!campaign) return res.status(404).json({ error: "Campaign not found" });
     res.json(campaign);

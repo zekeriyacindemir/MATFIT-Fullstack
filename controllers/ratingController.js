@@ -14,7 +14,7 @@ exports.rateTarget = async (req, res) => {
       return res.status(400).json({ error: "Puan 1-5 arası olmalı" });
     const filter = { user: req.user._id, targetId, targetType };
     const update = { rating, createdAt: new Date() };
-    const options = { upsert: true, new: true, setDefaultsOnInsert: true };
+    const options = { upsert: true, returnDocument: "after", setDefaultsOnInsert: true };
     const result = await Rating.findOneAndUpdate(filter, update, options);
     res.json({ message: "Puan kaydedildi", rating: result });
   } catch (err) {
